@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out Run 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="stage">
+  <div id="webgl"></div>
+  <canvas id="hudCanvas" width="1280" height="720"></canvas>
+</div>
+
+<div id="legend">
+  <span><b>W</b> / <b>Up</b> accelerate</span>
+  <span><b>S</b> / <b>Down</b> brake</span>
+  <span><b>A</b> / <b>D</b> / <b>Left</b> / <b>Right</b> steer</span>
+  <span><b>Space</b> LOW &middot; <b>Shift</b> HIGH gear</span>
+  <span><b>R</b> restart</span>
+</div>
+
+<script src="three.min.js"></script>
+<script src="models3d.js"></script>
+<script src="sky3d.js"></script>
+<script src="world3d.js"></script>
+<script src="game3d.js"></script>
+</body>
+</html>
