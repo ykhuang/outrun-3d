@@ -1,0 +1,72 @@
+# Lineup showcase of all 6 coconut palm tree variants (different heights, curves & lean angles)
+# Z up, metres, degrees
+
+def bark_mat(p)    = p | mat("wood", color="#7e6650", roughness=0.90)
+def coconut_mat(p) = p | mat("wood", color="#5e4326", roughness=0.72)
+
+def frond_sec(x, w, z, dip) = [
+  (x, 0, z + 0.025), (x, w * 0.5, z - dip * 0.4), (x, w, z - dip),
+  (x, w * 0.5, z - dip * 0.4 - 0.02), (x, 0, z - 0.015),
+  (x, -w * 0.5, z - dip * 0.4 - 0.02), (x, -w, z - dip), (x, -w * 0.5, z - dip * 0.4)
+]
+
+def make_frond(L, lift, droop) = loft([
+  frond_sec(0.05,     0.06,  0.00,              0.01),
+  frond_sec(L * 0.25, 0.28,  lift * 0.75,       0.08),
+  frond_sec(L * 0.52, 0.40,  lift,              0.14),
+  frond_sec(L * 0.78, 0.30,  lift - droop*0.45, 0.13),
+  frond_sec(L,        0.04,  lift - droop,      0.03)
+], closed=false) | smooth(45)
+
+def make_trunk(h, lean, bend) = tube(spline([
+  (0, 0, 0.0),
+  (lean * 0.14 + bend * 0.15, 0, h * 0.18),
+  (lean * 0.36 + bend * 0.28, 0, h * 0.42),
+  (lean * 0.66 + bend * 0.20, 0, h * 0.70),
+  (lean,                      0, h)
+], n=12), r=linspace(0.27, 0.105, 13)) | smooth(40)
+
+def make_coconuts(h, lean) = (sphere(0.115, segs=8) | scale(1, 1, 1.2) | move(0.14, 0, -0.14) | radial(5, r=0, axis=z)) | move(lean, 0, h)
+def make_crown_lo(h, lean, sc, sd) = (make_frond(2.55 * sc, 0.65 * sc, 1.45 * sc) | radial(7, r=0, axis=z)) | rot(0, 0, sd) | move(lean, 0, h + 0.04)
+def make_crown_hi(h, lean, sc, sd) = (make_frond(2.05 * sc, 1.15 * sc, 0.95 * sc) | radial(6, r=0, axis=z)) | rot(0, 0, sd + 28) | move(lean, 0, h + 0.14)
+
+# 6 distinct trees lined up along X
+# 1: High dramatic beach lean (like photo 1)
+t1_trunk = make_trunk(7.6, -3.5, -0.3) | move(-12.5, 0, 0) | bark_mat()
+t1_nuts  = make_coconuts(7.6, -3.5)    | move(-12.5, 0, 0) | coconut_mat()
+t1_lo    = make_crown_lo(7.6, -3.5, 1.05, 10) | move(-12.5, 0, 0) | mat("leaf", color="#2f7036", roughness=0.58)
+t1_hi    = make_crown_hi(7.6, -3.5, 1.05, 10) | move(-12.5, 0, 0) | mat("leaf", color="#4e943e", roughness=0.54)
+
+# 2: Medium dramatic lean (like photo 1)
+t2_trunk = make_trunk(5.8, -2.5, -0.2) | move(-7.2, 0, 0) | bark_mat()
+t2_nuts  = make_coconuts(5.8, -2.5)    | move(-7.2, 0, 0) | coconut_mat()
+t2_lo    = make_crown_lo(5.8, -2.5, 0.92, 35) | move(-7.2, 0, 0) | mat("leaf", color="#387d39", roughness=0.58)
+t2_hi    = make_crown_hi(5.8, -2.5, 0.92, 35) | move(-7.2, 0, 0) | mat("leaf", color="#5da340", roughness=0.54)
+
+# 3: Tall graceful gentle curve (like photo 2)
+t3_trunk = make_trunk(8.2, -1.6, 0.45) | move(-2.2, 0, 0) | bark_mat()
+t3_nuts  = make_coconuts(8.2, -1.6)    | move(-2.2, 0, 0) | coconut_mat()
+t3_lo    = make_crown_lo(8.2, -1.6, 1.10, 62) | move(-2.2, 0, 0) | mat("leaf", color="#4a8c32", roughness=0.58)
+t3_hi    = make_crown_hi(8.2, -1.6, 1.10, 62) | move(-2.2, 0, 0) | mat("leaf", color="#75b33d", roughness=0.54)
+
+# 4: Medium-short graceful curve (like photo 2)
+t4_trunk = make_trunk(5.5, 1.15, -0.35) | move(2.8, 0, 0) | bark_mat()
+t4_nuts  = make_coconuts(5.5, 1.15)     | move(2.8, 0, 0) | coconut_mat()
+t4_lo    = make_crown_lo(5.5, 1.15, 0.90, 90) | move(2.8, 0, 0) | mat("leaf", color="#428534", roughness=0.58)
+t4_hi    = make_crown_hi(5.5, 1.15, 0.90, 90) | move(2.8, 0, 0) | mat("leaf", color="#68a83b", roughness=0.54)
+
+# 5: Tall upright lush palm (like photo 3)
+t5_trunk = make_trunk(9.0, 0.35, 0.25) | move(8.0, 0, 0) | bark_mat()
+t5_nuts  = make_coconuts(9.0, 0.35)    | move(8.0, 0, 0) | coconut_mat()
+t5_lo    = make_crown_lo(9.0, 0.35, 1.20, 120) | move(8.0, 0, 0) | mat("leaf", color="#2d6e35", roughness=0.58)
+t5_hi    = make_crown_hi(9.0, 0.35, 1.20, 120) | move(8.0, 0, 0) | mat("leaf", color="#52963c", roughness=0.54)
+
+# 6: Medium upright full palm (like photo 3)
+t6_trunk = make_trunk(6.5, -0.25, 0.18) | move(13.2, 0, 0) | bark_mat()
+t6_nuts  = make_coconuts(6.5, -0.25)    | move(13.2, 0, 0) | coconut_mat()
+t6_lo    = make_crown_lo(6.5, -0.25, 1.02, 155) | move(13.2, 0, 0) | mat("leaf", color="#367a38", roughness=0.58)
+t6_hi    = make_crown_hi(6.5, -0.25, 1.02, 155) | move(13.2, 0, 0) | mat("leaf", color="#5ca13f", roughness=0.54)
+
+light("area", at=(10, -18, 16), look=(0, 0, 4.5), power=20000, size=10)
+light("area", at=(-12, 10, 12), look=(0, 0, 4.5), power=9000, size=8)
+camera((0.0, -34.0, 5.2), (0.0, 0, 4.5), fov=36)

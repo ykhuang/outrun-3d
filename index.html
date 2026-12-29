@@ -11,6 +11,41 @@
 <div id="stage">
   <div id="webgl"></div>
   <canvas id="hudCanvas" width="1280" height="720"></canvas>
+  <div id="carSelect">
+    <div class="cs-header">
+      <div class="cs-title">OUT RUN 3D</div>
+      <div class="cs-sub">SELECT YOUR CAR</div>
+    </div>
+    <button id="csPrev" class="cs-arrow cs-left" type="button" aria-label="Previous car">&#9664;</button>
+    <button id="csNext" class="cs-arrow cs-right" type="button" aria-label="Next car">&#9654;</button>
+    <div class="cs-panel">
+      <div class="cs-tabs">
+        <button class="cs-tab" data-idx="0" type="button">MODEL 3 PERFORMANCE</button>
+        <button class="cs-tab" data-idx="1" type="button">MINI COOPER S CABRIO</button>
+      </div>
+      <div class="cs-body">
+        <div class="cs-info">
+          <div id="csName" class="cs-name">MODEL 3 PERFORMANCE</div>
+          <div id="csTag" class="cs-tag">GLACIER BLUE &middot; EV FASTBACK</div>
+          <div class="cs-paint">
+            <span class="cs-paint-lbl">PAINT</span>
+            <button class="cs-swatch" data-paint="0" style="--sw:#e02826" title="Red (1)" type="button"></button>
+            <button class="cs-swatch" data-paint="1" style="--sw:#6ca0d6" title="Blue (2)" type="button"></button>
+            <button class="cs-swatch" data-paint="2" style="--sw:#2fa866" title="Green (3)" type="button"></button>
+            <button class="cs-swatch" data-paint="3" style="--sw:#f2c424" title="Yellow (4)" type="button"></button>
+            <button class="cs-swatch" data-paint="4" style="--sw:#eef2f7" title="White (5)" type="button"></button>
+          </div>
+        </div>
+        <div class="cs-stats">
+          <div class="cs-stat"><span>SPEED</span><div class="cs-bar"><i id="csSpeed"></i></div></div>
+          <div class="cs-stat"><span>HANDLING</span><div class="cs-bar"><i id="csHandling"></i></div></div>
+          <div class="cs-stat"><span>JUMP</span><div class="cs-bar"><i id="csJump"></i></div></div>
+        </div>
+        <button id="csStart" class="cs-start" type="button">START RACE</button>
+      </div>
+      <div class="cs-hint">&larr; / &rarr; or A / D switch car &middot; ENTER / SPACE / CLICK to race</div>
+    </div>
+  </div>
 </div>
 
 <div id="legend">
@@ -18,10 +53,12 @@
   <span><b>S</b> / <b>Down</b> brake</span>
   <span><b>A</b> / <b>D</b> / <b>Left</b> / <b>Right</b> steer</span>
   <span><b>Space</b> LOW &middot; <b>Shift</b> HIGH gear</span>
-  <span><b>R</b> restart</span>
+  <span><b>R</b> restart &middot; <b>C</b> change car</span>
 </div>
 
 <script src="three.min.js"></script>
+<script src="player_car_glb.js"></script>
+<script src="palms_glb.js"></script>
 <script src="models3d.js"></script>
 <script src="sky3d.js"></script>
 <script src="world3d.js"></script>

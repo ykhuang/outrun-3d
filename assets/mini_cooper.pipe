@@ -1,0 +1,155 @@
+# MINI Cooper S Convertible (Slate Blue-Grey) for Out Run 3D
+# Z up, +Y forward (maps to -Z forward in glTF/Three.js), metres, degrees
+
+def paint_mat(p)   = p | mat("aluminum", color="#8594a6", metallic=0.62, roughness=0.22, clearcoat=0.85)
+def trim_mat(p)    = p | mat("plastic", color="#171a20", metallic=0.12, roughness=0.52)
+def chrome_mat(p)  = p | mat("chrome", color="#dce2ea", metallic=0.92, roughness=0.15)
+def softtop_mat(p) = p | mat("fabric", color="#1b1d22", roughness=0.88)
+def seat_mat(p)    = p | mat("leather", color="#e4dfd4", roughness=0.62)
+def dash_mat(p)    = p | mat("plastic", color="#22262e", roughness=0.65)
+def glass_mat(p)   = p | mat("glass", color="#1d2d3b", metallic=0.1, roughness=0.06)
+def tire_mat(p)    = p | mat("rubber", color="#181a1e", roughness=0.82)
+def rim_mat(p)     = p | mat("steel", color="#3a404a", metallic=0.82, roughness=0.26)
+def drl_mat(p)     = p | mat("neon", color="#ffffff", emissive="#fff8ec", emission=3.0)
+def tail_mat(p)    = p | mat("neon", color="#e61c24", emissive="#ff1a22", emission=2.5)
+def plate_y_mat(p) = p | mat("plastic", color="#f0c824", roughness=0.35)
+def plate_w_mat(p) = p | mat("plastic", color="#eceff4", roughness=0.35)
+
+# Compact rounded MINI body cross-section (10 pts)
+def body_sec(y, w0, w1, w2, w3, z0, z1, z2, z3) = [
+  (0, y, z0),
+  (w0, y, z0 + 0.03),
+  (w1, y, z1),
+  (w2, y, z2),
+  (w3, y, z3 - 0.02),
+  (0, y, z3),
+  (-w3, y, z3 - 0.02),
+  (-w2, y, z2),
+  (-w1, y, z1),
+  (-w0, y, z0 + 0.03)
+]
+
+# Sculpted compact MINI body (rear y=-1.92 to front y=+1.96)
+_body_raw = loft([
+  body_sec(-1.92, 0.72, 0.84, 0.80, 0.66, 0.24, 0.56, 0.88, 0.92),
+  body_sec(-1.76, 0.82, 0.91, 0.87, 0.76, 0.20, 0.55, 0.93, 0.96),
+  body_sec(-1.26, 0.85, 0.93, 0.89, 0.80, 0.18, 0.54, 0.94, 0.96),
+  body_sec(-0.50, 0.84, 0.91, 0.87, 0.80, 0.18, 0.52, 0.92, 0.93),
+  body_sec( 0.45, 0.84, 0.91, 0.87, 0.79, 0.18, 0.52, 0.91, 0.92),
+  body_sec( 1.24, 0.84, 0.92, 0.87, 0.76, 0.18, 0.52, 0.90, 0.93),
+  body_sec( 1.66, 0.80, 0.88, 0.82, 0.68, 0.19, 0.48, 0.82, 0.85),
+  body_sec( 1.88, 0.70, 0.78, 0.72, 0.54, 0.20, 0.44, 0.68, 0.71),
+  body_sec( 1.96, 0.58, 0.64, 0.58, 0.42, 0.22, 0.40, 0.56, 0.58)
+], closed=false) | smooth(45)
+
+# Carve open-top cockpit tub + wheel arches
+_cockpit_cut = box(1.36, 1.56, 0.58, at=(0, -0.26, 0.88)) | bevel(vertical, 0.14, segs=3)
+_well = cyl(0.37, 0.44, axis=x, segs=18)
+_wells = _well | move(0.79, 1.24, 0.34)
+  | add(_well, at=(-0.79, 1.24, 0.34))
+  | add(_well, at=(0.80, -1.24, 0.34))
+  | add(_well, at=(-0.80, -1.24, 0.34))
+
+body = _body_raw | cut(_cockpit_cut) | cut(_wells) | paint_mat()
+
+# Dark interior tub floor, dashboard & steering wheel
+interior = box(1.34, 1.52, 0.08, at=(0, -0.26, 0.56))
+  | add(box(1.34, 0.38, 0.28, at=(0, 0.40, 0.82)) | bevel(all, 0.05, segs=2))
+  | add(torus(0.15, 0.025, segs=14) | rot(62, 0, 0) | move(0.34, 0.18, 0.92))
+  | dash_mat()
+
+# Cream/off-white sports seats + headrests (signature open-top look)
+_seat_front = (box(0.42, 0.14, 0.54) | bevel(all, 0.04, segs=2) | rot(-14, 0, 0) | move(0.34, -0.18, 0.88))
+  | add(box(0.24, 0.11, 0.22) | bevel(all, 0.05, segs=3) | rot(-14, 0, 0) | move(0.34, -0.24, 1.20))
+_seat_rear = box(0.38, 0.12, 0.34, at=(0.30, -0.92, 0.86)) | bevel(all, 0.03, segs=2)
+  | add(box(0.22, 0.10, 0.18, at=(0.30, -0.95, 1.08)) | bevel(all, 0.04, segs=3))
+seats = _seat_front | add(_seat_rear) | mirror(x) | seat_mat()
+
+# Folded black fabric convertible soft-top stacked neatly on the rear deck
+soft_top = box(1.36, 0.44, 0.22, at=(0, -1.28, 1.04)) | bevel(all, 0.06, segs=3)
+  | add(box(1.24, 0.26, 0.14, at=(0, -1.16, 1.15)) | bevel(all, 0.05, segs=2))
+  | softtop_mat()
+
+# Upright raked black windshield frame + glass + tiny top antenna (raked backward toward cabin)
+_ws_frame = box(1.48, 0.07, 0.56, at=(0, 0, 0)) | bevel(all, 0.02, segs=2)
+  | cut(box(1.32, 0.18, 0.44, at=(0, 0, 0)))
+  | rot(30, 0, 0) | move(0, 0.56, 1.13)
+windshield_frame = _ws_frame
+  | add(cyl(0.012, 0.14, axis=z, segs=8) | rot(26, 0, 0) | move(0, 0.42, 1.40))
+  | trim_mat()
+
+windshield_glass = box(1.34, 0.025, 0.46, at=(0, 0, 0)) | rot(30, 0, 0) | move(0, 0.56, 1.13) | glass_mat()
+
+# Signature black wheel arch flares & lower bumper trim / side skirts
+_arch = pipe(0.41, 0.36, 0.08, segs=18) | rot(0, 90, 0)
+  | cut(box(0.4, 1.0, 0.5, at=(0, 0, -0.25)))
+wheel_arches = _arch | move(0.89, 1.24, 0.34)
+  | add(_arch, at=(-0.89, 1.24, 0.34))
+  | add(_arch, at=(0.90, -1.24, 0.34))
+  | add(_arch, at=(-0.90, -1.24, 0.34))
+  | add(box(0.08, 1.72, 0.08, at=(0.86, 0.0, 0.19)) | mirror(x))
+  | add(box(1.62, 0.14, 0.14, at=(0, -1.89, 0.42)) | bevel(vertical, 0.05, segs=2))
+  | trim_mat()
+
+# Rear bumper lower valance (body-matching dark slate) + tailgate black handle strip
+rear_trim = box(1.36, 0.10, 0.18, at=(0, -1.91, 0.28)) | bevel(vertical, 0.04, segs=2)
+  | add(box(0.58, 0.05, 0.075, at=(0, -1.915, 0.77)) | bevel(all, 0.015, segs=2))
+  | trim_mat()
+
+# Iconic front octagonal grille + chrome surround ring + red S badge
+front_grille = box(1.06, 0.08, 0.38, at=(0, 1.94, 0.42)) | bevel(vertical, 0.10, segs=3) | trim_mat()
+grille_ring = box(1.12, 0.05, 0.43, at=(0, 1.955, 0.42)) | bevel(vertical, 0.11, segs=3)
+  | cut(box(1.02, 0.14, 0.35, at=(0, 1.955, 0.42)) | bevel(vertical, 0.09, segs=3))
+  | chrome_mat()
+s_badge = box(0.08, 0.03, 0.06, at=(-0.34, 1.98, 0.50)) | tail_mat()
+
+# Round MINI LED headlights (black bezel + glowing white circular DRL ring)
+_hl_bezel = cyl(0.155, 0.09, axis=y, segs=18) | rot(24, 0, -14) | move(0.60, 1.86, 0.69)
+headlight_bezels = _hl_bezel | mirror(x) | trim_mat()
+_hl_ring = pipe(0.135, 0.105, 0.055, segs=18) | rot(90 + 24, 0, -14) | move(0.61, 1.89, 0.70)
+headlights = _hl_ring | mirror(x) | drl_mat()
+
+# Rounded black side mirrors + door handles
+mirrors = box(0.18, 0.13, 0.12, at=(0.94, 0.44, 0.95)) | bevel(all, 0.04, segs=3)
+  | add(box(0.12, 0.05, 0.05, at=(0.85, 0.44, 0.91)))
+  | add(box(0.025, 0.14, 0.035, at=(0.91, -0.34, 0.80)))
+  | mirror(x) | trim_mat()
+
+# Signature vertical rounded-rectangle MINI taillights (black bezel + glowing red lens)
+_tl_bezel = box(0.19, 0.07, 0.29, at=(0.66, -1.91, 0.73)) | bevel(all, 0.04, segs=3)
+taillight_bezels = _tl_bezel | mirror(x) | trim_mat()
+_tl_lens = box(0.14, 0.05, 0.24, at=(0.66, -1.93, 0.73)) | bevel(all, 0.03, segs=2)
+taillight_r = _tl_lens | tail_mat()
+taillight_l = _tl_lens | move(-1.32, 0, 0) | tail_mat()
+
+# Yellow rear UK plate & white front plate + center third brake light under soft top
+rear_plate = box(0.46, 0.025, 0.12, at=(0, -1.935, 0.65)) | plate_y_mat()
+front_plate = box(0.46, 0.025, 0.11, at=(0, 1.985, 0.42)) | plate_w_mat()
+third_brake = box(0.32, 0.03, 0.03, at=(0, -1.68, 0.97)) | tail_mat()
+
+# Multi-spoke black/machined alloy wheels
+def make_tire() = pipe(0.33, 0.21, 0.24, segs=16) | rot(0, 90, 0) | smooth(40)
+def make_rim() = pipe(0.23, 0.19, 0.23, segs=14) | rot(0, 90, 0)
+  | add(box(0.045, 0.40, 0.035, at=(0.08, 0, 0)) | radial(6, r=0, axis=x))
+  | add(box(0.045, 0.40, 0.035, at=(-0.08, 0, 0)) | radial(6, r=0, axis=x))
+  | add(cyl(0.06, 0.24, axis=x, segs=10))
+
+_t = make_tire()
+_r = make_rim()
+
+tires = _t | move(0.84, 1.24, 0.33)
+  | add(_t, at=(-0.84, 1.24, 0.33))
+  | add(_t, at=(0.85, -1.24, 0.33))
+  | add(_t, at=(-0.85, -1.24, 0.33))
+  | tire_mat()
+
+rims = _r | move(0.84, 1.24, 0.33)
+  | add(_r, at=(-0.84, 1.24, 0.33))
+  | add(_r, at=(0.85, -1.24, 0.33))
+  | add(_r, at=(-0.85, -1.24, 0.33))
+  | rim_mat()
+
+cam_y = 3.9
+light("area", at=(4, 5, 5), look=(0, 0, 0.6), power=1200, size=3)
+light("area", at=(-4, -5, 3.5), look=(0, 0, 0.6), power=900, size=2.5)
+camera((3.2, cam_y, 1.35), (0, 0, 0.55), fov=35)

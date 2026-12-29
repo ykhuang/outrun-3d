@@ -1,0 +1,145 @@
+# Classic VW Type 2 (T1 Split-Window) Two-Tone Microbus for Out Run 3D
+# Z up, +Y forward (maps to -Z forward in glTF/Three.js), metres, degrees
+
+def green_mat(p)  = p | mat("aluminum", color="#1e4a2e", metallic=0.25, roughness=0.20, clearcoat=0.9)
+def cream_mat(p)  = p | mat("aluminum", color="#d8ece0", metallic=0.12, roughness=0.22, clearcoat=0.85)
+def chrome_mat(p) = p | mat("chrome", color="#e4eaf0", metallic=0.95, roughness=0.10)
+def glass_mat(p)  = p | mat("glass", color="#182730", metallic=0.15, roughness=0.06, clearcoat=1.0)
+def tire_mat(p)   = p | mat("rubber", color="#16181c", roughness=0.84)
+def ww_mat(p)     = p | mat("plastic", color="#f2f5f2", roughness=0.45)
+def trim_mat(p)   = p | mat("plastic", color="#14181c", roughness=0.55)
+def lamp_mat(p)   = p | mat("neon", color="#fffdf5", emissive="#fff8e0", emission=2.6)
+def amber_mat(p)  = p | mat("neon", color="#ffd699", emissive="#ffaa33", emission=1.6)
+def tail_mat(p)   = p | mat("neon", color="#e01a1a", emissive="#ff1a1a", emission=2.4)
+
+# ---------- 1. Lower Forest-Green Body (z = 0.28 .. 1.12) ----------
+_lower_raw = box(1.78, 4.26, 0.84, at=(0, 0, 0.70)) | bevel(vertical, 0.14, segs=4) | smooth(40)
+_well = cyl(0.39, 0.44, axis=x, segs=20)
+_wells = _well | move(0.80, 1.24, 0.35)
+  | add(_well, at=(-0.80, 1.24, 0.35))
+  | add(_well, at=(0.80, -1.16, 0.35))
+  | add(_well, at=(-0.80, -1.16, 0.35))
+body_lower = _lower_raw | cut(_wells) | green_mat()
+
+# ---------- 2. Upper Mint-Cream Cabin & Domed Roof (z = 1.12 .. 1.94) ----------
+# Slightly tapered upper cabin + smooth domed roof cap
+def upper_sec(z, w, l) = [
+  (w, l - 0.14, z), (w - 0.14, l, z), (-w + 0.14, l, z), (-w, l - 0.14, z),
+  (-w, -l + 0.14, z), (-w + 0.14, -l, z), (w - 0.14, -l, z), (w, -l + 0.14, z)
+]
+_upper_shell = loft([
+  upper_sec(1.10, 0.89, 2.13),
+  upper_sec(1.66, 0.84, 2.04),
+  upper_sec(1.82, 0.76, 1.94),
+  upper_sec(1.92, 0.56, 1.74),
+  upper_sec(1.96, 0.28, 1.42)
+], closed=false) | smooth(45)
+
+# Iconic mint-cream V-panel sweeping down the front nose!
+_v_panel = extrude2d([(-0.82, 1.14), (0.82, 1.14), (0.04, 0.34), (-0.04, 0.34)], 0.08)
+  | rot(90, 0, 0) | move(0, 2.155, 0)
+
+# Subtle front roof brow visor above split windshields
+_visor = box(1.52, 0.14, 0.045, at=(0, 2.04, 1.72)) | bevel(all, 0.015, segs=2)
+
+body_upper = _upper_shell | add(_v_panel) | add(_visor) | cream_mat()
+
+# ---------- 3. Split Front Windshields, 4 Side Windows per Side & Rear Window ----------
+# Split windshields (left & right panes raked cleanly with center divider)
+_ws_pane = box(0.66, 0.04, 0.44) | bevel(all, 0.012, segs=2) | rot(10, 0, 0) | move(0.37, 2.08, 1.42)
+# 4 rectangular side windows per side
+_side_wins = box(0.05, 0.84, 0.43, at=(0.865, 1.24, 1.41))
+  | add(box(0.05, 0.74, 0.43, at=(0.865, 0.28, 1.41)))
+  | add(box(0.05, 0.74, 0.43, at=(0.865, -0.58, 1.41)))
+  | add(box(0.05, 0.68, 0.43, at=(0.865, -1.42, 1.41)))
+# Rear hatch window
+_rear_win = box(1.18, 0.05, 0.40, at=(0, -2.075, 1.43))
+
+windows = (_ws_pane | mirror(x)) | add(_side_wins | mirror(x)) | add(_rear_win) | glass_mat()
+
+# ---------- 4. Chrome Waist Trim, V-Nose Trim, VW Emblem, Mirrors, Wipers & Handles ----------
+# Beltline chrome molding around sides & rear
+_belt_side = box(0.035, 4.02, 0.035, at=(0.895, -0.04, 1.12)) | mirror(x)
+_belt_rear = box(1.66, 0.035, 0.035, at=(0, -2.135, 1.12))
+# V-shaped chrome trim framing the mint-white nose V
+_v_trim = tube([(0.82, 2.155, 1.12), (0.0, 2.165, 0.34)], r=0.020) | mirror(x)
+# Iconic large circular chrome VW badge on the nose
+_vw_ring = pipe(0.18, 0.145, 0.04, segs=22) | rot(90, 0, 0) | move(0, 2.175, 0.82)
+_vw_v1 = tube([(-0.11, 2.18, 0.94), (-0.04, 2.18, 0.70), (0.0, 2.18, 0.82), (0.04, 2.18, 0.70), (0.11, 2.18, 0.94)], r=0.016)
+_vw_v2 = tube([(-0.07, 2.18, 0.96), (0.0, 2.18, 0.82), (0.07, 2.18, 0.96)], r=0.016)
+# Round chrome side mirrors + stalks + door handles + lower rocker trim + windshield wipers
+_mirror = (cyl(0.085, 0.035, axis=y, segs=16) | move(1.00, 1.62, 1.24))
+  | add(tube([(0.88, 1.72, 1.14), (0.98, 1.62, 1.22)], r=0.012))
+_handle = box(0.035, 0.14, 0.035, at=(0.90, 0.86, 0.96))
+_rocker = box(0.03, 1.64, 0.03, at=(0.895, 0.04, 0.32))
+_wiper = tube([(0.22, 2.12, 1.20), (0.44, 2.10, 1.44)], r=0.009)
+  | add(tube([(-0.18, 2.12, 1.20), (0.04, 2.10, 1.44)], r=0.009))
+# Chrome bezels for round headlights & small turn signals
+_hl_bez = pipe(0.145, 0.12, 0.055, segs=18) | rot(90, 0, 0) | move(0.56, 2.15, 0.62)
+_ts_bez = pipe(0.072, 0.058, 0.04, segs=14) | rot(90, 0, 0) | move(0.64, 2.14, 0.86)
+
+chrome_trim = _belt_side | add(_belt_rear) | add(_v_trim)
+  | add(_vw_ring) | add(_vw_v1) | add(_vw_v2)
+  | add(_mirror | mirror(x))
+  | add(_handle | mirror(x))
+  | add(_rocker | mirror(x))
+  | add(_wiper)
+  | add(_hl_bez | mirror(x))
+  | add(_ts_bez | mirror(x))
+  | chrome_mat()
+
+# ---------- 5. Classic Cream Bumpers with Over-Rider Guard Bars ----------
+_bumper_bar = box(1.86, 0.14, 0.15) | bevel(all, 0.035, segs=3)
+_over_bar = tube([(-0.84, 0, 0.16), (0.84, 0, 0.16)], r=0.022)
+  | add(box(0.07, 0.12, 0.24, at=(0.42, 0.02, 0.08)) | bevel(all, 0.02, segs=2) | mirror(x))
+bumpers = (_bumper_bar | add(_over_bar) | move(0, 2.22, 0.34))
+  | add(_bumper_bar | add(_over_bar | rot(0, 0, 180)) | move(0, -2.22, 0.34))
+  | cream_mat()
+
+# ---------- 6. Rear Quarter Cooling Louver Vents ----------
+_vent_slat = box(0.03, 0.24, 0.022, at=(0.89, -1.78, 0.72))
+rear_vents = (_vent_slat | array(8, (0, 0, 0.042))) | mirror(x) | trim_mat()
+
+# ---------- 7. Lights (Round Headlights, Amber Signals, Vintage Rear Taillights) ----------
+headlights = (cyl(0.12, 0.04, axis=y, segs=18) | move(0.56, 2.155, 0.62)) | mirror(x) | lamp_mat()
+turn_signals = (cyl(0.058, 0.035, axis=y, segs=14) | move(0.64, 2.145, 0.86)) | mirror(x) | amber_mat()
+_tl = box(0.09, 0.05, 0.19, at=(0.68, -2.14, 0.68)) | bevel(all, 0.03, segs=2)
+taillight_r = _tl | tail_mat()
+taillight_l = _tl | move(-1.36, 0, 0) | tail_mat()
+
+# ---------- 8. Classic Whitewall Tires + Cream Steel Wheels + Chrome Domed Hubcaps ----------
+_tire = pipe(0.34, 0.21, 0.22, segs=20) | rot(0, 90, 0) | smooth(40)
+_ww   = pipe(0.28, 0.225, 0.23, segs=20) | rot(0, 90, 0)
+_rim  = cyl(0.22, 0.22, axis=x, segs=18)
+_cap  = (sphere(0.135, segs=16) | scale(0.42, 1.0, 1.0) | move(0.105, 0, 0)) | mirror(x)
+
+tires = (_tire | move(0.83, 1.24, 0.34))
+  | add(_tire, at=(-0.83, 1.24, 0.34))
+  | add(_tire, at=(0.83, -1.16, 0.34))
+  | add(_tire, at=(-0.83, -1.16, 0.34))
+  | tire_mat()
+
+whitewalls = (_ww | move(0.83, 1.24, 0.34))
+  | add(_ww, at=(-0.83, 1.24, 0.34))
+  | add(_ww, at=(0.83, -1.16, 0.34))
+  | add(_ww, at=(-0.83, -1.16, 0.34))
+  | ww_mat()
+
+steel_rims = (_rim | move(0.83, 1.24, 0.34))
+  | add(_rim, at=(-0.83, 1.24, 0.34))
+  | add(_rim, at=(0.83, -1.16, 0.34))
+  | add(_rim, at=(-0.83, -1.16, 0.34))
+  | cream_mat()
+
+hubcaps = (_cap | move(0.83, 1.24, 0.34))
+  | add(_cap, at=(-0.83, 1.24, 0.34))
+  | add(_cap, at=(0.83, -1.16, 0.34))
+  | add(_cap, at=(-0.83, -1.16, 0.34))
+  | chrome_mat()
+
+# Studio camera & lighting
+cam_x = 3.8
+cam_y = 4.2
+light("area", at=(5, 6, 6), look=(0, 0, 1.0), power=1600, size=3.5)
+light("area", at=(-4, -5, 4), look=(0, 0, 1.0), power=900, size=3.0)
+camera((cam_x, cam_y, 1.65), (0, 0.0, 0.96), fov=35)

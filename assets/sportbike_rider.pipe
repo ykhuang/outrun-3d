@@ -1,0 +1,186 @@
+# Sportbike (CBR650R-style Grand Prix Red) + Crouched Rider for Out Run 3D
+# Z up, +Y forward (maps to -Z forward in glTF/Three.js), metres, degrees
+
+def paint_mat(p)   = p | mat("aluminum", color="#d81b20", metallic=0.45, roughness=0.20, clearcoat=0.9)
+def stripe_mat(p)  = p | mat("plastic", color="#f2f4f8", roughness=0.25, clearcoat=0.6)
+def black_mat(p)   = p | mat("plastic", color="#181b20", metallic=0.18, roughness=0.42)
+def engine_mat(p)  = p | mat("steel", color="#262a30", metallic=0.72, roughness=0.38)
+def bronze_mat(p)  = p | mat("brass", color="#b8944a", metallic=0.82, roughness=0.28)
+def silver_mat(p)  = p | mat("aluminum", color="#c6cdd6", metallic=0.85, roughness=0.25)
+def tire_mat(p)    = p | mat("rubber", color="#16181c", roughness=0.84)
+def glass_mat(p)   = p | mat("glass", color="#8fb6d8", metallic=0.05, roughness=0.06, transmission=0.65)
+def visor_mat(p)   = p | mat("glass", color="#12161c", metallic=0.25, roughness=0.05, clearcoat=1.0)
+def drl_mat(p)     = p | mat("neon", color="#ffffff", emissive="#fff8ec", emission=3.2)
+def tail_mat(p)    = p | mat("neon", color="#ff1a1a", emissive="#ff1a1a", emission=2.8)
+def jacket_mat(p)  = p | mat("leather", color="#1a1d22", roughness=0.58)
+def jkt_red_mat(p) = p | mat("leather", color="#d81f24", roughness=0.52)
+def armor_mat(p)   = p | mat("plastic", color="#c8cdd4", roughness=0.38)
+def jeans_mat(p)   = p | mat("fabric", color="#4e6580", roughness=0.88)
+
+# ---------- 1. Wheels, Brake Discs & Swingarm ----------
+# Front wheel at y=+0.74, z=0.31 (r=0.31, width=0.14); Rear wheel at y=-0.72, z=0.31 (r=0.31, width=0.20)
+def make_tire(w) = pipe(0.31, 0.21, w, segs=22) | rot(0, 90, 0) | smooth(40)
+def make_rim(w)  = pipe(0.22, 0.185, w - 0.02, segs=18) | rot(0, 90, 0)
+  | add(box(0.035, 0.37, 0.028, at=(0, 0, 0)) | radial(5, r=0, axis=x))
+  | add(cyl(0.055, w, axis=x, segs=12))
+
+tires = (make_tire(0.14) | move(0, 0.74, 0.31))
+  | add(make_tire(0.20) | move(0, -0.72, 0.31))
+  | tire_mat()
+
+rims = (make_rim(0.14) | move(0, 0.74, 0.31))
+  | add(make_rim(0.20) | move(0, -0.72, 0.31))
+  | black_mat()
+
+# Brake discs + silver aluminum rear swingarm + exhaust
+_disc = pipe(0.16, 0.10, 0.012, segs=18) | rot(0, 90, 0)
+metal_parts = (_disc | move(0.085, 0.74, 0.31))
+  | add(_disc, at=(-0.085, 0.74, 0.31))
+  | add(_disc, at=(0.11, -0.72, 0.31))
+  | add(box(0.04, 0.56, 0.075, at=(0.13, -0.45, 0.34)) | mirror(x))
+  | add(cyl(0.045, 0.34, axis=y, segs=12) | rot(16, 0, 0) | move(0.17, -0.34, 0.27))
+  | silver_mat()
+
+# Inverted gold/bronze front forks + bronze clutch cover
+_fork = cyl(0.028, 0.64, axis=z, segs=12) | rot(-24, 0, 0) | move(0.11, 0.60, 0.58)
+forks_bronze = _fork | mirror(x)
+  | add(cyl(0.085, 0.06, axis=x, segs=14) | move(0.13, 0.02, 0.34))
+  | bronze_mat()
+
+# ---------- 2. Chassis, Engine, Fairing, Tank & Tail ----------
+# Exposed dark engine block, frame & lower belly pan
+engine_frame = box(0.28, 0.56, 0.36, at=(0, 0.06, 0.42)) | bevel(all, 0.04, segs=2)
+  | add(box(0.24, 0.64, 0.16, at=(0, 0.14, 0.24)) | bevel(all, 0.03, segs=2))
+  | add(box(0.30, 0.34, 0.06, at=(0, 0.48, 0.84)))
+  | engine_mat()
+
+# Sculpted aerodynamic red fairing & fuel tank
+def fair_sec(y, w0, w1, z0, z1) = [
+  (0, y, z0), (w0, y, z0 + 0.04), (w1, y, (z0 + z1) * 0.55), (w0 * 0.7, y, z1 - 0.03),
+  (0, y, z1), (-w0 * 0.7, y, z1 - 0.03), (-w1, y, (z0 + z1) * 0.55), (-w0, y, z0 + 0.04)
+]
+
+_nose_fairing = loft([
+  fair_sec(0.16, 0.17, 0.22, 0.28, 0.84),
+  fair_sec(0.46, 0.19, 0.25, 0.34, 0.90),
+  fair_sec(0.76, 0.16, 0.21, 0.50, 0.88),
+  fair_sec(0.96, 0.10, 0.13, 0.60, 0.76),
+  fair_sec(1.04, 0.04, 0.05, 0.64, 0.70)
+], closed=false) | smooth(45)
+
+_fuel_tank = loft([
+  fair_sec(-0.14, 0.13, 0.16, 0.72, 0.84),
+  fair_sec( 0.04, 0.16, 0.21, 0.74, 0.96),
+  fair_sec( 0.24, 0.17, 0.22, 0.74, 0.98),
+  fair_sec( 0.44, 0.14, 0.18, 0.74, 0.92)
+], closed=false) | smooth(45)
+
+_tail_cowl = loft([
+  fair_sec(-0.98, 0.05, 0.06, 0.88, 0.96),
+  fair_sec(-0.74, 0.10, 0.14, 0.82, 0.96),
+  fair_sec(-0.46, 0.13, 0.17, 0.72, 0.88),
+  fair_sec(-0.24, 0.14, 0.17, 0.68, 0.82)
+], closed=false) | smooth(45)
+
+# Front fender hugging front tire
+_fender = pipe(0.35, 0.325, 0.15, segs=18) | rot(0, 90, 0)
+  | cut(box(0.4, 0.9, 0.5, at=(0, 0, -0.18)))
+  | cut(box(0.4, 0.5, 0.6, at=(0, -0.32, 0.20)))
+  | move(0, 0.74, 0.31)
+
+body = _nose_fairing | add(_fuel_tank) | add(_tail_cowl) | add(_fender) | paint_mat()
+
+# Crisp white racing stripes on left/right side fairings
+fairing_stripes = (box(0.025, 0.46, 0.055) | rot(-18, 0, -6) | move(0.225, 0.48, 0.62))
+  | add(box(0.025, 0.30, 0.045) | rot(20, 0, -4) | move(0.215, 0.32, 0.52))
+  | mirror(x) | stripe_mat()
+
+# Sleek curved aerodynamic bubble windscreen raked cleanly back from the nose
+windscreen = (pipe(0.22, 0.205, 0.38, segs=18)
+  | cut(box(0.6, 0.6, 0.6, at=(0, -0.22, 0)))
+  | cut(box(0.6, 0.6, 0.6, at=(0, 0, -0.35)))
+  | scale(0.82, 0.55, 1.0)
+  | rot(42, 0, 0) | move(0, 0.68, 0.96)) | glass_mat()
+
+# Clip-on handlebars, mirrors, seat & rear license plate bracket
+bike_trim = (cyl(0.016, 0.24, axis=x, segs=10) | rot(0, 0, -14) | move(0.20, 0.44, 0.87) | mirror(x))
+  | add(box(0.11, 0.06, 0.07) | bevel(all, 0.02, segs=2) | move(0.26, 0.76, 1.08) | mirror(x))
+  | add(cyl(0.01, 0.16, axis=z, segs=8) | rot(-25, -28, 0) | move(0.20, 0.74, 0.98) | mirror(x))
+  | add(box(0.24, 0.34, 0.07, at=(0, -0.30, 0.81)) | bevel(all, 0.025, segs=2))
+  | add(box(0.16, 0.03, 0.16) | rot(-28, 0, 0) | move(0, -1.03, 0.77))
+  | black_mat()
+
+# Twin aggressive angular LED headlights & rear LED taillight
+headlights = (box(0.12, 0.04, 0.045) | rot(0, 12, -24) | move(0.09, 0.98, 0.69)) | mirror(x) | drl_mat()
+taillight_r = box(0.14, 0.04, 0.055, at=(0, -0.99, 0.92)) | tail_mat()
+
+# ---------- 3. Crouched Sportbike Rider ----------
+# Helper: rounded 8-point athletic torso cross-section along leaning spine
+def torso_sec(yc, zc, rx, rz) = [
+  (0, yc + rz * 0.7, zc - rz * 0.7),
+  (rx * 0.82, yc + rz * 0.45, zc - rz * 0.45),
+  (rx, yc, zc),
+  (rx * 0.80, yc - rz * 0.55, zc + rz * 0.55),
+  (0, yc - rz * 0.85, zc + rz * 0.85),
+  (-rx * 0.80, yc - rz * 0.55, zc + rz * 0.55),
+  (-rx, yc, zc),
+  (-rx * 0.82, yc + rz * 0.45, zc - rz * 0.45)
+]
+
+# Sculpted athletic leaning torso + racing back hump + neck
+_torso = loft([
+  torso_sec(-0.30, 0.88, 0.15, 0.10),
+  torso_sec(-0.16, 1.00, 0.17, 0.13),
+  torso_sec( 0.00, 1.13, 0.20, 0.145),
+  torso_sec( 0.11, 1.22, 0.19, 0.125),
+  torso_sec( 0.17, 1.27, 0.11, 0.08)
+], closed=false) | smooth(50)
+
+_neck = cyl(0.06, 0.12, axis=z, segs=12) | rot(-24, 0, 0) | move(0, 0.19, 1.30)
+
+# Forearms + gloved hands gripping clip-on handlebars + riding boots on rearsets
+_forearm_r = tube([(0.23, 0.18, 1.02), (0.23, 0.34, 0.92), (0.24, 0.44, 0.87)], r=0.052)
+_boot_r = tube([(0.18, -0.22, 0.44), (0.18, -0.26, 0.36), (0.18, -0.14, 0.35)], r=0.055)
+rider_jacket = _torso | add(_neck) | add(_forearm_r | mirror(x)) | add(_boot_r | mirror(x)) | jacket_mat()
+
+# Red upper-arm racing panels + subtle red back spine accent (matching photo!)
+_upper_arm_r = tube([(0.20, 0.10, 1.19), (0.23, 0.18, 1.02)], r=0.062)
+rider_red_sleeves = _upper_arm_r | mirror(x) | jkt_red_mat()
+
+# Silver/grey shoulder armor pads
+rider_armor = (sphere(0.072, segs=14) | scale(1.1, 1.2, 0.82) | move(0.21, 0.10, 1.22)) | mirror(x) | armor_mat()
+
+# Blue denim jeans: thighs forward hugging tank, shins tucked back to footpegs
+_leg_r = tube([
+  (0.14, -0.28, 0.86),
+  (0.20, -0.06, 0.72),
+  (0.21,  0.02, 0.62),
+  (0.18, -0.14, 0.48),
+  (0.18, -0.22, 0.43)
+], r=0.072)
+rider_jeans = _leg_r | mirror(x) | smooth(40) | jeans_mat()
+
+# Sleek full-face racing helmet (rounded shell + flush curved red/white graphics + dark tinted visor)
+helmet_shell = (sphere(0.148, segs=20) | scale(0.94, 1.18, 1.02) | rot(-14, 0, 0) | move(0, 0.22, 1.39)) | black_mat()
+helmet_red = (sphere(0.151, segs=18) | scale(0.94, 1.18, 1.02)
+  | cut(box(0.5, 0.5, 0.5, at=(0, 0, -0.18)))
+  | cut(box(0.5, 0.5, 0.5, at=(0.31, 0, 0)))
+  | cut(box(0.5, 0.5, 0.5, at=(-0.31, 0, 0)))
+  | rot(-14, 0, 0) | move(0, 0.22, 1.39)) | jkt_red_mat()
+helmet_stripe = (sphere(0.153, segs=16) | scale(0.94, 1.18, 1.02)
+  | cut(box(0.5, 0.5, 0.5, at=(0, 0, -0.16)))
+  | cut(box(0.5, 0.5, 0.5, at=(0.27, 0, 0)))
+  | cut(box(0.5, 0.5, 0.5, at=(-0.27, 0, 0)))
+  | rot(-14, 0, 0) | move(0, 0.22, 1.39)) | stripe_mat()
+helmet_visor = (sphere(0.152, segs=18) | scale(0.94, 1.18, 1.02)
+  | cut(box(0.5, 0.5, 0.5, at=(0, -0.18, 0)))
+  | cut(box(0.5, 0.5, 0.5, at=(0, 0, 0.30)))
+  | cut(box(0.5, 0.5, 0.5, at=(0, 0, -0.29)))
+  | rot(-14, 0, 0) | move(0, 0.22, 1.39)) | visor_mat()
+
+# Studio camera & lighting for preview renders
+cam_x = 2.4
+cam_y = 2.0
+light("area", at=(4, 4, 5), look=(0, 0, 0.8), power=1200, size=3)
+light("area", at=(-3, -4, 3.5), look=(0, 0, 0.8), power=800, size=2.5)
+camera((cam_x, cam_y, 1.25), (0, 0.0, 0.72), fov=36)

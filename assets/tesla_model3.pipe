@@ -1,0 +1,157 @@
+# Tesla Model 3 Highland Performance (Glacier Blue Metallic) for Out Run 3D
+# Z up, +Y forward (maps to -Z forward in glTF/Three.js), metres, degrees
+
+# Materials matching the reference photo
+def paint_mat(p) = p | mat("aluminum", color="#6c89a8", metallic=0.72, roughness=0.20, clearcoat=0.9)
+def glass_mat(p) = p | mat("glass", color="#141e28", metallic=0.15, roughness=0.06, clearcoat=1.0)
+def trim_mat(p)  = p | mat("plastic", color="#16191f", metallic=0.15, roughness=0.45)
+def carbon_mat(p)= p | mat("plastic", color="#1c2026", metallic=0.25, roughness=0.32)
+def tire_mat(p)  = p | mat("rubber", color="#181a1e", roughness=0.82)
+def rim_mat(p)   = p | mat("steel", color="#2d323b", metallic=0.82, roughness=0.28)
+def caliper_mat(p)= p | mat("red_plastic", color="#d81e18", metallic=0.35, roughness=0.25)
+def drl_mat(p)   = p | mat("neon", color="#ffffff", emissive="#fff8e8", emission=3.0)
+def tail_mat(p)  = p | mat("neon", color="#ff2018", emissive="#ff1a12", emission=2.6)
+
+# Helper: 12-point symmetric cross-section loop at station y
+# w0=bottom half-width, w1=mid-body half-width, w2=shoulder half-width, w3=top deck half-width
+# z0=bottom, z1=widest flare height, z2=beltline height, z3=center deck height
+def body_sec(y, w0, w1, w2, w3, z0, z1, z2, z3) = [
+  (0, y, z0),
+  (w0, y, z0 + 0.03),
+  (w1, y, z1),
+  (w2, y, z2),
+  (w3, y, z3 - 0.02),
+  (0, y, z3),
+  (-w3, y, z3 - 0.02),
+  (-w2, y, z2),
+  (-w1, y, z1),
+  (-w0, y, z0 + 0.03)
+]
+
+# Sculpted aerodynamic lower body (rear y=-2.26 to front nose y=+2.28)
+_body_raw = loft([
+  body_sec(-2.26, 0.72, 0.84, 0.82, 0.68, 0.24, 0.56, 0.86, 0.90),
+  body_sec(-2.14, 0.84, 0.95, 0.92, 0.78, 0.20, 0.54, 0.90, 0.95),
+  body_sec(-1.82, 0.90, 1.00, 0.96, 0.82, 0.17, 0.52, 0.93, 0.97),
+  body_sec(-1.38, 0.92, 1.02, 0.97, 0.83, 0.16, 0.50, 0.92, 0.96),
+  body_sec(-0.75, 0.91, 0.99, 0.95, 0.82, 0.16, 0.48, 0.89, 0.93),
+  body_sec( 0.00, 0.90, 0.98, 0.94, 0.81, 0.16, 0.46, 0.86, 0.90),
+  body_sec( 0.80, 0.90, 0.98, 0.93, 0.80, 0.16, 0.45, 0.83, 0.86),
+  body_sec( 1.42, 0.90, 0.99, 0.93, 0.78, 0.16, 0.45, 0.80, 0.83),
+  body_sec( 1.88, 0.84, 0.93, 0.87, 0.70, 0.17, 0.42, 0.71, 0.74),
+  body_sec( 2.16, 0.72, 0.82, 0.75, 0.56, 0.18, 0.38, 0.58, 0.61),
+  body_sec( 2.28, 0.56, 0.64, 0.58, 0.40, 0.21, 0.34, 0.46, 0.48)
+], closed=false) | smooth(45)
+
+# Cut wheel arch wells so wheels sit neatly inside fenders
+_well = cyl(0.39, 0.46, axis=x, segs=24)
+_wells = _well | move(0.84, 1.42, 0.35)
+  | add(_well, at=(-0.84, 1.42, 0.35))
+  | add(_well, at=(0.86, -1.38, 0.35))
+  | add(_well, at=(-0.86, -1.38, 0.35))
+
+body = _body_raw | cut(_wells) | paint_mat()
+
+# Fastback panoramic glass cabin (smooth coupe roofline)
+def cabin_sec(y, wb, wt, zb, zt) = [
+  (0, y, zb),
+  (wb, y, zb),
+  (wb * 0.94, y, (zb + zt) * 0.54),
+  (wt, y, zt - 0.03),
+  (0, y, zt),
+  (-wt, y, zt - 0.03),
+  (-wb * 0.94, y, (zb + zt) * 0.54),
+  (-wb, y, zb)
+]
+
+cabin_glass = loft([
+  cabin_sec(-1.76, 0.72, 0.56, 0.91, 0.97),
+  cabin_sec(-1.35, 0.79, 0.62, 0.91, 1.15),
+  cabin_sec(-0.78, 0.83, 0.66, 0.88, 1.32),
+  cabin_sec(-0.15, 0.84, 0.66, 0.86, 1.38),
+  cabin_sec( 0.42, 0.82, 0.64, 0.84, 1.29),
+  cabin_sec( 0.96, 0.78, 0.60, 0.81, 1.02),
+  cabin_sec( 1.20, 0.72, 0.52, 0.79, 0.85)
+], closed=false) | smooth(50) | glass_mat()
+
+# Glacier-blue sculpted roof rails arching smoothly along both sides of the panoramic glass
+_rail_pts = spline([
+  (-0.73, -1.70, 0.94),
+  (-0.67, -1.22, 1.13),
+  (-0.64, -0.65, 1.29),
+  (-0.64, -0.10, 1.35),
+  (-0.63,  0.42, 1.26),
+  (-0.72,  0.94, 0.99),
+  (-0.75,  1.16, 0.84)
+], n=20)
+_rail_l = tube(_rail_pts, r=0.034)
+roof_rails = _rail_l | mirror(x) | smooth(50) | paint_mat()
+
+# Front splitter, lower grille intake, side skirts & rear diffuser
+front_splitter = box(1.52, 0.34, 0.065, at=(0, 2.08, 0.175)) | bevel(vertical, 0.10, segs=4) | trim_mat()
+rear_diffuser  = box(1.48, 0.22, 0.16, at=(0, -2.18, 0.25)) | bevel(vertical, 0.06, segs=3) | trim_mat()
+side_skirts    = box(0.08, 2.04, 0.07, at=(0.91, 0.02, 0.17)) | mirror(x) | trim_mat()
+
+# Matte carbon rear trunk lip spoiler (Model 3 Performance signature)
+rear_spoiler = box(1.44, 0.11, 0.04, at=(0, 0, 0)) | bevel(all, 0.014, segs=2) | rot(-12, 0, 0) | move(0, -2.20, 0.935) | carbon_mat()
+
+# Sleek side mirrors (glacier blue caps + dark stalks)
+_mirror_cap = box(0.20, 0.13, 0.085, at=(0.97, 0.56, 0.90)) | bevel(all, 0.03, segs=3)
+mirrors = _mirror_cap | mirror(x) | paint_mat()
+_mirror_stalk = box(0.14, 0.05, 0.045, at=(0.86, 0.55, 0.87))
+mirror_stalks = _mirror_stalk | mirror(x) | trim_mat()
+
+# Flush matte-black door handles
+door_handles = box(0.02, 0.16, 0.032, at=(0.955, 0.05, 0.76))
+  | add(box(0.02, 0.16, 0.032, at=(0.955, -0.78, 0.78)))
+  | mirror(x) | trim_mat()
+
+# Slim sharp Highland LED headlights + DRL strips (front nose)
+headlight_housing = box(0.40, 0.08, 0.055, at=(0, 0, 0)) | rot(0, 10, -20) | move(0.56, 2.16, 0.56) | mirror(x) | trim_mat()
+headlights = box(0.38, 0.04, 0.028, at=(0, 0, 0)) | rot(0, 10, -20) | move(0.57, 2.20, 0.55) | mirror(x) | drl_mat()
+
+# C-shaped red LED taillights (rear - key visual for chase camera)
+_tl_top = box(0.36, 0.045, 0.042, at=(0.60, -2.255, 0.83))
+_tl_bot = box(0.36, 0.045, 0.042, at=(0.60, -2.262, 0.72))
+_tl_out = box(0.052, 0.048, 0.15, at=(0.76, -2.250, 0.775))
+taillight_r = _tl_top | add(_tl_bot) | add(_tl_out) | tail_mat()
+taillight_l = _tl_top | add(_tl_bot) | add(_tl_out) | mirror(x) | cut(box(2, 2, 2, at=(1.0, -2.2, 0.8))) | tail_mat()
+
+# Rear license plate
+rear_plate = box(0.44, 0.02, 0.14, at=(0, -2.265, 0.50)) | mat("plastic", color="#e6e9ef", roughness=0.4)
+
+# Sporty performance wheels (open 5-spoke dark gunmetal alloy + visible RED brake calipers)
+def make_tire() = pipe(0.34, 0.22, 0.25, segs=18) | rot(0, 90, 0) | smooth(40)
+def make_rim() = pipe(0.24, 0.20, 0.24, segs=16) | rot(0, 90, 0)
+  | add(box(0.05, 0.42, 0.045, at=(0.08, 0, 0)) | radial(5, r=0, axis=x))
+  | add(box(0.05, 0.42, 0.045, at=(-0.08, 0, 0)) | radial(5, r=0, axis=x))
+  | add(cyl(0.065, 0.25, axis=x, segs=10))
+def make_caliper() = box(0.11, 0.09, 0.17, at=(0, -0.14, 0.02)) | bevel(all, 0.018, segs=2)
+
+_t = make_tire()
+_r = make_rim()
+_c = make_caliper()
+
+tires = _t | move(0.89, 1.42, 0.34)
+  | add(_t, at=(-0.89, 1.42, 0.34))
+  | add(_t, at=(0.90, -1.38, 0.34))
+  | add(_t, at=(-0.90, -1.38, 0.34))
+  | tire_mat()
+
+rims = _r | move(0.89, 1.42, 0.34)
+  | add(_r, at=(-0.89, 1.42, 0.34))
+  | add(_r, at=(0.90, -1.38, 0.34))
+  | add(_r, at=(-0.90, -1.38, 0.34))
+  | rim_mat()
+
+calipers = _c | move(0.89, 1.42, 0.34)
+  | add(_c, at=(-0.89, 1.42, 0.34))
+  | add(_c, at=(0.90, -1.38, 0.34))
+  | add(_c, at=(-0.90, -1.38, 0.34))
+  | caliper_mat()
+
+# Studio lighting & camera for preview render
+cam_y = 4.2
+light("area", at=(4, 5, 5), look=(0, 0, 0.6), power=1200, size=3)
+light("area", at=(-4, -5, 3.5), look=(0, 0, 0.6), power=900, size=2.5)
+camera((3.4, cam_y, 1.35), (0, 0, 0.55), fov=34)

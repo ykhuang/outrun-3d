@@ -1,0 +1,74 @@
+# 6 Natural Desert & Coastal Rock Formations (variant = 1..6 via --set)
+# Z up, metres, degrees
+
+variant = 1
+
+def grey_rock(p)  = p | flat() | mat("concrete", color="#8c8a86", roughness=0.92)
+def pale_rock(p)  = p | flat() | mat("concrete", color="#bfb6a6", roughness=0.90)
+def red_rock(p)   = p | flat() | mat("clay",     color="#b85d3b", roughness=0.92)
+def sand_rock(p)  = p | flat() | mat("clay",     color="#c78a5c", roughness=0.90)
+def dark_rock(p)  = p | flat() | mat("concrete", color="#6e655c", roughness=0.94)
+
+# Helper: faceted organic boulder sliced flat at z=0 so it sits firmly on the ground
+def boulder(rx, ry, rz, ax, ay, az, px, py, pz) =
+  icosphere(1.0, subdiv=1)
+  | scale(rx, ry, rz)
+  | rot(ax, ay, az)
+  | move(px, py, pz)
+
+def ground_cut(p) = p | cut(box(20, 20, 4, at=(0, 0, -2.0)))
+
+# 1: Small single angular grey boulder (Photo 2)
+_r1 = (boulder(0.75, 0.62, 0.72, 18, -24, 15, 0, 0, 0.48)
+  | add(boulder(0.48, 0.44, 0.55, -22, 14, 40, -0.22, 0.14, 0.36))
+  | ground_cut())
+
+# 2: Small terracotta sandstone cluster (Photo 3 - 5 rocks)
+_r2 = (boulder(0.56, 0.48, 0.52, 12, 20, 10, -0.32, 0.08, 0.32)
+  | add(boulder(0.50, 0.44, 0.46, -15, 18, 55, 0.36, 0.16, 0.28))
+  | add(boulder(0.44, 0.38, 0.42, 24, -18, 30, 0.02, -0.22, 0.52))
+  | add(boulder(0.36, 0.34, 0.30, -10, -25, 80, -0.68, -0.24, 0.18))
+  | add(boulder(0.38, 0.32, 0.28, 16, 12, 110, 0.68, -0.26, 0.18))
+  | ground_cut())
+
+# 3: Medium twin boulder pair (Photos 2 & 4)
+_r3 = (boulder(1.05, 0.88, 1.02, 14, -22, 20, -0.45, 0.05, 0.72)
+  | add(boulder(0.68, 0.62, 0.76, -18, 28, 65, 0.88, -0.18, 0.46))
+  | add(boulder(0.42, 0.38, 0.34, 22, -12, 40, 0.22, 0.48, 0.22))
+  | ground_cut())
+
+# 4: Medium multi-rock red desert cairn pile (Photo 3 - 7 stacked rocks)
+_r4 = (boulder(0.86, 0.72, 0.74, 15, -18, 25, -0.58, 0.12, 0.52)
+  | add(boulder(0.78, 0.68, 0.66, -20, 14, 70, 0.54, 0.18, 0.46))
+  | add(boulder(0.66, 0.56, 0.62, 24, 22, 12, 0.02, 0.05, 1.05))
+  | add(boulder(0.60, 0.52, 0.48, -14, -28, 45, -0.16, -0.58, 0.34))
+  | add(boulder(0.56, 0.48, 0.46, 18, -12, 95, 0.96, -0.34, 0.30))
+  | add(boulder(0.48, 0.42, 0.38, -22, 16, 130, -1.12, -0.32, 0.24))
+  | add(boulder(0.44, 0.38, 0.32, 10, 26, 50, 0.48, -0.78, 0.20))
+  | ground_cut())
+
+# 5: Large eroded desert mushroom rock + side boulder (Photo 1)
+_r5_stem = boulder(0.62, 0.54, 0.92, 6, -8, 15, 0.35, 0.0, 0.68)
+  | add(boulder(0.78, 0.64, 0.42, -8, 10, 30, 0.35, 0.0, 0.22))
+_r5_cap  = boulder(1.68, 1.15, 0.96, -6, 10, 12, 0.15, 0.02, 1.98)
+  | add(boulder(1.18, 0.92, 0.72, 10, -12, 42, 0.92, -0.06, 2.08))
+  | add(boulder(1.05, 0.85, 0.66, -12, 14, -20, -0.82, 0.08, 1.88))
+_r5_side = boulder(0.62, 0.54, 0.78, 12, -16, 28, -1.72, -0.25, 0.52)
+_r5 = (_r5_stem | add(_r5_cap) | add(_r5_side) | ground_cut())
+
+# 6: Massive pale desert monolith boulder + flanking stones (Photo 4)
+_r6 = (boulder(2.05, 1.48, 1.72, 10, -18, 14, 0.15, 0.0, 1.28)
+  | add(boulder(1.42, 1.24, 1.46, -14, 16, 38, -0.82, 0.14, 1.02))
+  | add(boulder(1.15, 0.98, 1.12, 18, -10, 62, 1.12, -0.18, 0.84))
+  | add(boulder(0.62, 0.52, 0.48, -16, 20, 85, -2.05, -0.35, 0.32))
+  | ground_cut())
+
+rock = _r1 | grey_rock() if variant == 1 else (
+       _r2 | red_rock()  if variant == 2 else (
+       _r3 | dark_rock() if variant == 3 else (
+       _r4 | sand_rock() if variant == 4 else (
+       _r5 | red_rock()  if variant == 5 else (
+       _r6 | pale_rock())))))
+
+light("area", at=(8, -10, 12), look=(0, 0, 1.2), power=5000, size=6)
+camera((0, -9, 3.2), (0, 0, 1.2), fov=38)

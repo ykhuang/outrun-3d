@@ -1,0 +1,69 @@
+# Parametric Coconut Palm Tree (6 variants via --set: height, lean, bend, crown, seed, leaf_col)
+# Z up, metres, degrees
+
+height   = 7.5
+lean     = 1.6
+bend     = 0.4
+crown    = 1.0
+seed     = 0
+leaf_col = "#367d39"
+
+def bark_mat(p)    = p | mat("wood", color="#7e6650", roughness=0.90)
+def coconut_mat(p) = p | mat("wood", color="#5e4326", roughness=0.72)
+def frond_mat(p)   = p | mat("leaf", color=leaf_col, roughness=0.58)
+def frond_hi(p)    = p | mat("leaf", color="#5ca13f", roughness=0.54)
+
+# Tapered curved trunk from flared root base (0,0,0) up to crown (lean, 0, height)
+_tpts = [
+  (0, 0, 0.0),
+  (lean * 0.14 + bend * 0.15, 0, height * 0.18),
+  (lean * 0.36 + bend * 0.28, 0, height * 0.42),
+  (lean * 0.66 + bend * 0.20, 0, height * 0.70),
+  (lean,                      0, height)
+]
+_rads = [0.28, 0.20, 0.16, 0.13, 0.105]
+trunk = tube(spline(_tpts, n=12), r=linspace(0.27, 0.105, 13)) | smooth(40) | bark_mat()
+
+# Coconut cluster tucked beneath the crown
+_c0 = sphere(0.115, segs=10) | scale(1.0, 1.0, 1.22)
+coconuts = (_c0 | move(0.14, 0.0, -0.14) | radial(5, r=0, axis=z))
+  | move(lean, 0, height)
+  | coconut_mat()
+
+# Sculpted arched & V-folded palm frond (extends along +X, arches up then droops gracefully)
+def frond_sec(x, w, z, dip) = [
+  (x, 0, z + 0.025),
+  (x, w * 0.5, z - dip * 0.4),
+  (x, w, z - dip),
+  (x, w * 0.5, z - dip * 0.4 - 0.02),
+  (x, 0, z - 0.015),
+  (x, -w * 0.5, z - dip * 0.4 - 0.02),
+  (x, -w, z - dip),
+  (x, -w * 0.5, z - dip * 0.4)
+]
+
+def make_frond(L, lift, droop) = loft([
+  frond_sec(0.05,     0.06,  0.00,             0.01),
+  frond_sec(L * 0.25, 0.28,  lift * 0.75,      0.08),
+  frond_sec(L * 0.52, 0.40,  lift,             0.14),
+  frond_sec(L * 0.78, 0.30,  lift - droop*0.45,0.13),
+  frond_sec(L,        0.04,  lift - droop,     0.03)
+], closed=false) | smooth(45)
+
+# Lower lush drooping tier (7 long fronds) + Upper sunlit arching tier (6 shorter fronds)
+_f_low = make_frond(2.55 * crown, 0.65 * crown, 1.45 * crown)
+_f_hi  = make_frond(2.05 * crown, 1.15 * crown, 0.95 * crown)
+
+fronds_lower = (_f_low | radial(7, r=0, axis=z))
+  | rot(0, 0, seed * 23)
+  | move(lean, 0, height + 0.04)
+  | frond_mat()
+
+fronds_upper = (_f_hi | radial(6, r=0, axis=z))
+  | rot(0, 0, seed * 23 + 28)
+  | move(lean, 0, height + 0.14)
+  | frond_hi()
+
+light("area", at=(8, -10, 12), look=(lean * 0.5, 0, height * 0.55), power=6000, size=6)
+light("area", at=(-8, 8, 8), look=(lean * 0.5, 0, height * 0.55), power=3000, size=5)
+camera((lean * 0.5, -13.5, height * 0.52), (lean * 0.5, 0, height * 0.52), fov=38)

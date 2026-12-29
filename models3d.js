@@ -110,7 +110,7 @@
   });
 
   var SEDAN_COLORS = [0x2d6fa3, 0xc7ced6, 0xd8a632, 0x2a8a8a];
-  var CONTAINER_COLORS = [0xa83c32, 0x2a4c78, 0xc4842b, 0x2c6e58];
+  var CONTAINER_COLORS = [0x0088e8, 0xc2382b, 0x2c7a4b, 0xd89e24, 0xe6ebf0, 0x234c7d];
   var RIDER_PALETTE = [[0x2b3a55, 0xf2f4f6], [0x8c2f2f, 0x1d2430], [0x2f6b46, 0xd8a632]];
 
   /* ---------- primitives ---------- */
@@ -146,53 +146,49 @@
     return lights;
   }
 
-  /* ---------- 1. player car (red Out Run sports car) ---------- */
-  function createPlayerCar() {
+  /* ---------- 1. player car (Bob-modeled Model 3 Performance / MINI Cooper S Convertible) ---------- */
+  function createPlayerCar(carId) {
+    var id = carId || 'model3';
+    var isMini = (id === 'mini');
     var g = new THREE.Group();
-    var body = box(2.1, 0.38, 4.3, MAT.red); body.position.y = 0.30; g.add(body);
-    var nose = box(1.95, 0.20, 1.2, MAT.red); nose.position.set(0, 0.22, -1.75); g.add(nose);
-    var deck = box(2.0, 0.16, 1.2, MAT.red); deck.position.set(0, 0.56, 1.6); g.add(deck);
-    var cabin = box(1.7, 0.44, 1.7, MAT.dark); cabin.position.set(0, 0.82, 0.15); g.add(cabin);
-    var roof = box(1.66, 0.06, 1.5, MAT.dark); roof.position.set(0, 1.07, 0.2); g.add(roof);
-    var wshield = box(1.62, 0.44, 0.05, MAT.glass);
-    wshield.rotation.x = -0.62; wshield.position.set(0, 0.72, -0.78); g.add(wshield);
-    [-1, 1].forEach(function (s) {
-      var sw = box(0.05, 0.24, 1.2, MAT.glass); sw.position.set(s * 0.86, 0.82, 0.2); g.add(sw);
-    });
-    for (var i = 0; i < 5; i++) {                     // rear engine louvers
-      var slat = box(1.5, 0.04, 0.06, MAT.dark);
-      slat.position.set(0, 0.65, 1.28 + i * 0.15); g.add(slat);
+    if (typeof window.buildBobGLBGroup === 'function' && window.PLAYER_CAR_GLBS) {
+      var opts = isMini
+        ? { paintColor: '#95a5b8', paintEmissive: '#2e3947' }
+        : { paintColor: '#7fa3c9', paintEmissive: '#273d58' };
+      var bobCar = window.buildBobGLBGroup(id, opts);
+      g.add(bobCar);
+      g.userData.wheels = [];
+      g.userData.paintMats = bobCar.userData.paintMats || [];
+      if (bobCar.userData.tailLights && bobCar.userData.tailLights.length > 0) {
+        g.userData.tailLights = bobCar.userData.tailLights;
+      } else {
+        addTailLights(g, [[0.34, 0.14, 0.05, -0.64, 0.78, 2.26], [0.34, 0.14, 0.05, 0.64, 0.78, 2.26]]);
+      }
+    } else {
+      var body = box(2.1, 0.38, 4.3, MAT.red); body.position.y = 0.30; g.add(body);
+      addTailLights(g, [[0.34, 0.16, 0.06, -0.75, 0.42, 2.14], [0.34, 0.16, 0.06, 0.75, 0.42, 2.14]]);
+      addWheels(g, [[-0.98, -1.45, 0.34, 0.24], [0.98, -1.45, 0.34, 0.24],
+                    [-0.98, 1.55, 0.34, 0.24], [0.98, 1.55, 0.34, 0.24]]);
     }
-    var plate = box(0.52, 0.16, 0.02, MAT.white); plate.position.set(0, 0.34, 2.16); g.add(plate);
-    [-1, 1].forEach(function (s) {
-      var b = box(1.9, 0.12, 0.14, MAT.dark);
-      b.position.set(0, 0.24, s > 0 ? 2.14 : -2.16); g.add(b);
-    });
-    addTailLights(g, [[0.34, 0.16, 0.06, -0.75, 0.42, 2.14], [0.34, 0.16, 0.06, 0.75, 0.42, 2.14]]);
-    addWheels(g, [[-0.98, -1.45, 0.34, 0.24], [0.98, -1.45, 0.34, 0.24],
-                  [-0.98, 1.55, 0.34, 0.24], [0.98, 1.55, 0.34, 0.24]]);
 
     /* low, wide diffused headlight glow hugging the asphalt */
-    var beam = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 19.0), MAT.beam);
+    var beam = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 19.0), MAT.beam.clone());
     beam.rotation.x = -Math.PI / 2;
-    beam.position.set(0, 0.07, -11.2);
+    beam.position.set(0, 0.07, isMini ? -11.0 : -11.4);
     g.add(beam);
 
     var spot = new THREE.SpotLight(0xfff1cf, 1.0, 28, 0.62, 0.9, 1.3);
-    spot.position.set(0, 0.34, -2.2);
+    spot.position.set(0, isMini ? 0.56 : 0.45, isMini ? -1.95 : -2.25);
     var target = new THREE.Object3D(); target.position.set(0, 0, -14);
     g.add(target); spot.target = target; g.add(spot);
-    [-1, 1].forEach(function (s) {
-      var lens = box(0.3, 0.12, 0.04, MAT.headlamp);
-      lens.position.set(s * 0.7, 0.26, -2.18); g.add(lens);
-    });
+
     var headlights = [beam, spot];
     headlights.beam = beam; headlights.light = spot;
     g.userData.headlights = headlights;
 
     /* 3D energy shield dome (hidden until hammer pickup collected) */
     var shieldGroup = new THREE.Group();
-    shieldGroup.position.set(0, 0.56, 0.05);
+    shieldGroup.position.set(0, isMini ? 0.62 : 0.56, 0.05);
     shieldGroup.visible = false;
     var shellGeo = new THREE.SphereGeometry(1, 24, 16);
     var shellMat = new THREE.MeshBasicMaterial({
@@ -200,7 +196,7 @@
       side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
     });
     var shellMesh = new THREE.Mesh(shellGeo, shellMat);
-    shellMesh.scale.set(1.48, 0.92, 2.58);
+    shellMesh.scale.set(isMini ? 1.36 : 1.48, isMini ? 1.02 : 0.92, isMini ? 2.28 : 2.58);
     shieldGroup.add(shellMesh);
 
     var wireMat = new THREE.MeshBasicMaterial({
@@ -208,7 +204,7 @@
       depthWrite: false, blending: THREE.AdditiveBlending
     });
     var wireMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), wireMat);
-    wireMesh.scale.set(1.52, 0.96, 2.64);
+    wireMesh.scale.set(isMini ? 1.40 : 1.52, isMini ? 1.06 : 0.96, isMini ? 2.34 : 2.64);
     shieldGroup.add(wireMesh);
 
     var shieldRingMat = new THREE.MeshBasicMaterial({
@@ -229,154 +225,260 @@
     return g;
   }
 
-  /* ---------- 2. green box truck ---------- */
-  function createTruck() {
-    var g = new THREE.Group();
-    var cab = box(2.4, 2.2, 1.5, MAT.green); cab.position.set(0, 1.55, -2.35); g.add(cab);
-    var wind = box(2.1, 0.7, 0.05, MAT.glass); wind.rotation.x = -0.25;
-    wind.position.set(0, 2.0, -3.12); g.add(wind);
-    var boxBody = box(2.4, 2.4, 4.7, MAT.green); boxBody.position.set(0, 1.65, 0.75); g.add(boxBody);
-    var rail = box(2.44, 0.12, 4.74, MAT.dark); rail.position.set(0, 0.55, 0.75); g.add(rail);
-    [-1, 1].forEach(function (s) {
-      var door = box(1.14, 2.2, 0.06, cached(0x276b43, 0.55, 0.25));
-      door.position.set(s * 0.6, 1.65, 3.11); g.add(door);
-      var h = box(0.12, 0.22, 0.06, MAT.chrome); h.position.set(s * 0.2, 1.6, 3.16); g.add(h);
+  /* ---------- 2. Bob-modeled American Crew-Cab Pickup (randomized colors) ---------- */
+  var PICKUP_LIVERIES = [
+    { color: '#edf1f5', emissive: '#38404a' }, // Summit White
+    { color: '#c42222', emissive: '#470c0c' }, // Crimson Red
+    { color: '#244e8a', emissive: '#0c1c38' }, // Deep Blue
+    { color: '#2b5e3b', emissive: '#0e2416' }, // Forest Green
+    { color: '#c99b38', emissive: '#42320e' }, // Desert Gold
+    { color: '#39404a', emissive: '#14181e' }  // Gunmetal
+  ];
+
+  function recolorPickup(g, colorIdx) {
+    if (!g || !g.userData || !g.userData.paintMats) return;
+    var idx = (colorIdx !== undefined) ? (colorIdx % PICKUP_LIVERIES.length) : Math.floor(Math.random() * PICKUP_LIVERIES.length);
+    var liv = PICKUP_LIVERIES[idx];
+    g.userData.paintMats.forEach(function (mat) {
+      mat.color.set(liv.color);
+      mat.emissive.set(liv.emissive);
+      mat.emissiveIntensity = 0.34;
     });
-    var bumper = box(2.4, 0.22, 0.16, MAT.dark); bumper.position.set(0, 0.62, 3.18); g.add(bumper);
-    addTailLights(g, [[0.36, 0.2, 0.08, -0.95, 0.9, 3.16], [0.36, 0.2, 0.08, 0.95, 0.9, 3.16]]);
-    addWheels(g, [[-1.1, -2.3, 0.45, 0.28], [1.1, -2.3, 0.45, 0.28],
-                  [-1.1, 2.2, 0.45, 0.28], [1.1, 2.2, 0.45, 0.28]]);
+  }
+
+  function createPickup(colorIdx) {
+    var g = new THREE.Group();
+    var idx = (colorIdx !== undefined) ? (colorIdx % PICKUP_LIVERIES.length) : Math.floor(Math.random() * PICKUP_LIVERIES.length);
+    var liv = PICKUP_LIVERIES[idx];
+    if (typeof window.buildBobGLBGroup === 'function' && window.PLAYER_CAR_GLBS && window.PLAYER_CAR_GLBS.pickup) {
+      var bobPickup = window.buildBobGLBGroup('pickup', { paintColor: liv.color, paintEmissive: liv.emissive });
+      g.add(bobPickup);
+      g.userData.wheels = [];
+      g.userData.paintMats = bobPickup.userData.paintMats || [];
+      g.userData.tailLights = bobPickup.userData.tailLights || [];
+      return g;
+    }
+    var fallback = box(2.0, 1.8, 5.2, cached(0xedf1f5, 0.4, 0.2)); fallback.position.y = 0.9; g.add(fallback);
     return g;
   }
 
-  /* ---------- 3. passenger sedan ---------- */
+  /* ---------- 3. Bob-modeled Modern 4-Door Sedan (randomized colors) ---------- */
+  var SEDAN_LIVERIES = [
+    { color: '#d4421a', emissive: '#4d1608' }, // Molten Orange-Red
+    { color: '#eef2f6', emissive: '#3a424d' }, // Pearl White
+    { color: '#2b6cb8', emissive: '#0e2647' }, // Ocean Blue
+    { color: '#b4bcc6', emissive: '#343940' }, // Metallic Silver
+    { color: '#288a56', emissive: '#0c331e' }, // Emerald Green
+    { color: '#e0b224', emissive: '#4a3a08' }  // Sunburst Yellow
+  ];
+
+  function recolorSedan(g, colorIdx) {
+    if (!g || !g.userData || !g.userData.paintMats) return;
+    var idx = (colorIdx !== undefined) ? (colorIdx % SEDAN_LIVERIES.length) : Math.floor(Math.random() * SEDAN_LIVERIES.length);
+    var liv = SEDAN_LIVERIES[idx];
+    g.userData.paintMats.forEach(function (mat) {
+      mat.color.set(liv.color);
+      mat.emissive.set(liv.emissive);
+      mat.emissiveIntensity = 0.34;
+    });
+  }
+
   function createSedan(colorIdx) {
-    var c = SEDAN_COLORS[(colorIdx || 0) % 4];
-    var paint = cached(c, 0.5, 0.3);
     var g = new THREE.Group();
-    var body = box(1.8, 0.45, 4.0, paint); body.position.y = 0.36; g.add(body);
-    var cabin = box(1.62, 0.42, 1.8, paint); cabin.position.set(0, 0.78, 0.1); g.add(cabin);
-    var wind = box(1.5, 0.4, 0.05, MAT.glass); wind.rotation.x = -0.55;
-    wind.position.set(0, 0.68, -0.85); g.add(wind);
-    var rear = box(1.5, 0.36, 0.05, MAT.glass); rear.rotation.x = 0.45;
-    rear.position.set(0, 0.7, 1.0); g.add(rear);
-    [-1, 1].forEach(function (s) {
-      var sw = box(0.04, 0.26, 1.4, MAT.glass); sw.position.set(s * 0.82, 0.78, 0.1); g.add(sw);
-    });
-    var plate = box(0.44, 0.14, 0.02, MAT.white); plate.position.set(0, 0.34, 2.01); g.add(plate);
-    addTailLights(g, [[0.3, 0.14, 0.05, -0.68, 0.42, 2.0], [0.3, 0.14, 0.05, 0.68, 0.42, 2.0]]);
-    addWheels(g, [[-0.85, -1.35, 0.32, 0.22], [0.85, -1.35, 0.32, 0.22],
-                  [-0.85, 1.45, 0.32, 0.22], [0.85, 1.45, 0.32, 0.22]]);
+    var idx = (colorIdx !== undefined) ? (colorIdx % SEDAN_LIVERIES.length) : Math.floor(Math.random() * SEDAN_LIVERIES.length);
+    var liv = SEDAN_LIVERIES[idx];
+    if (typeof window.buildBobGLBGroup === 'function' && window.PLAYER_CAR_GLBS && window.PLAYER_CAR_GLBS.sedan) {
+      var bobSedan = window.buildBobGLBGroup('sedan', { paintColor: liv.color, paintEmissive: liv.emissive });
+      g.add(bobSedan);
+      g.userData.wheels = [];
+      g.userData.paintMats = bobSedan.userData.paintMats || [];
+      g.userData.tailLights = bobSedan.userData.tailLights || [];
+      return g;
+    }
+    var fallback = box(1.8, 0.9, 4.2, cached(0xd4421a, 0.4, 0.3)); fallback.position.y = 0.5; g.add(fallback);
     return g;
   }
 
-  /* ---------- 4. sport bike + rider ---------- */
+  /* ---------- 4. Bob-modeled sport bike + crouched rider (randomized racing liveries) ---------- */
+  var MOTO_LIVERIES = [
+    { color: '#e02428', emissive: '#4d0c0d' }, // Grand Prix Red
+    { color: '#2472e0', emissive: '#0c2754' }, // Racing Blue
+    { color: '#28c25a', emissive: '#0c401d' }, // Kawasaki Lime Green
+    { color: '#f2c422', emissive: '#4f3c08' }, // Ducati Yellow
+    { color: '#f0f4f8', emissive: '#3a424d' }, // Pearl White
+    { color: '#ff6e1a', emissive: '#542006' }  // Racing Orange
+  ];
+
+  function recolorMotorcycle(g, colorIdx) {
+    if (!g || !g.userData || !g.userData.paintMats) return;
+    var idx = (colorIdx !== undefined) ? (colorIdx % MOTO_LIVERIES.length) : Math.floor(Math.random() * MOTO_LIVERIES.length);
+    var liv = MOTO_LIVERIES[idx];
+    g.userData.paintMats.forEach(function (mat) {
+      mat.color.set(liv.color);
+      mat.emissive.set(liv.emissive);
+      mat.emissiveIntensity = 0.34;
+    });
+  }
+
   function createMotorcycle(colorIdx) {
+    var g = new THREE.Group();
+    var idx = (colorIdx !== undefined) ? (colorIdx % MOTO_LIVERIES.length) : Math.floor(Math.random() * MOTO_LIVERIES.length);
+    var liv = MOTO_LIVERIES[idx];
+    if (typeof window.buildBobGLBGroup === 'function' && window.PLAYER_CAR_GLBS && window.PLAYER_CAR_GLBS.sportbike) {
+      var bobBike = window.buildBobGLBGroup('sportbike', { paintColor: liv.color, paintEmissive: liv.emissive });
+      bobBike.scale.setScalar(1.18);
+      g.add(bobBike);
+      g.userData.wheels = [];
+      g.userData.paintMats = bobBike.userData.paintMats || [];
+      g.userData.tailLights = bobBike.userData.tailLights || [];
+      return g;
+    }
     var pal = RIDER_PALETTE[(colorIdx || 0) % 3];
-    var g = new THREE.Group();
-    addWheels(g, [[0, 0.85, 0.32, 0.22], [0, -0.95, 0.30, 0.12]]);   // wide rear wheel
-    var spine = box(0.22, 0.22, 1.7, MAT.dark); spine.position.set(0, 0.42, -0.05); g.add(spine);
-    var seat = box(0.34, 0.12, 0.7, MAT.dark); seat.position.set(0, 0.62, 0.45); g.add(seat);
+    addWheels(g, [[0, 0.85, 0.32, 0.22], [0, -0.95, 0.30, 0.12]]);
     var fairing = box(0.5, 0.42, 0.8, cached(0xd2261f, 0.45, 0.35));
-    fairing.rotation.x = -0.35; fairing.position.set(0, 0.62, -0.55); g.add(fairing);
-    var fork = box(0.14, 0.14, 0.7, MAT.chrome); fork.rotation.x = -0.45;
-    fork.position.set(0, 0.45, -0.8); g.add(fork);
-    var bars = box(0.8, 0.06, 0.12, MAT.dark); bars.position.set(0, 0.78, -0.62); g.add(bars);
-    [-1, 1].forEach(function (s) {                     // twin chrome exhausts
-      var ex = cyl(0.07, 1.0, MAT.chrome, 8); ex.rotation.x = Math.PI / 2;
-      ex.position.set(s * 0.32, 0.34, 0.35); g.add(ex);
-    });
-    addTailLights(g, [[0.22, 0.12, 0.05, 0, 0.72, 0.98]]);
-    var rider = new THREE.Group();
-    var torso = box(0.46, 0.55, 0.28, cached(pal[0], 0.7, 0.1));
-    torso.rotation.x = 0.45; torso.position.set(0, 1.02, 0.28); rider.add(torso);
-    [-1, 1].forEach(function (s) {
-      var arm = box(0.12, 0.12, 0.5, cached(pal[0], 0.7, 0.1));
-      arm.rotation.x = 0.7; arm.position.set(s * 0.26, 1.02, -0.18); rider.add(arm);
-    });
-    var helmet = sph(0.19, cached(pal[1], 0.35, 0.2));
-    helmet.position.set(0, 1.36, 0.18); rider.add(helmet);
-    [-1, 1].forEach(function (s) {
-      var leg = box(0.14, 0.4, 0.14, cached(pal[0], 0.7, 0.1));
-      leg.position.set(s * 0.22, 0.62, 0.5); rider.add(leg);
-    });
-    g.add(rider);
+    fairing.position.set(0, 0.62, -0.55); g.add(fairing);
     return g;
   }
 
-  /* ---------- 5. palm tree ---------- */
-  function createPalmTree() {
+  /* ---------- 4b. Bob-modeled classic VW T1 Microbus (randomized two-tone liveries) ---------- */
+  var VAN_LIVERIES = [
+    { color: '#215734', emissive: '#0a2112' }, // Forest Green
+    { color: '#c82b29', emissive: '#470d0c' }, // Vintage Red
+    { color: '#2c6fb3', emissive: '#0e2845' }, // Surf Blue
+    { color: '#d9a426', emissive: '#4a3608' }, // Mustard Yellow
+    { color: '#d96226', emissive: '#4a1e08' }, // Sunset Orange
+    { color: '#248c84', emissive: '#0a3330' }  // Retro Teal
+  ];
+
+  function recolorVan(g, colorIdx) {
+    if (!g || !g.userData || !g.userData.paintMats) return;
+    var idx = (colorIdx !== undefined) ? (colorIdx % VAN_LIVERIES.length) : Math.floor(Math.random() * VAN_LIVERIES.length);
+    var liv = VAN_LIVERIES[idx];
+    g.userData.paintMats.forEach(function (mat) {
+      mat.color.set(liv.color);
+      mat.emissive.set(liv.emissive);
+      mat.emissiveIntensity = 0.34;
+    });
+  }
+
+  function createVan(colorIdx) {
     var g = new THREE.Group();
-    var x = 0, h = 0;
-    for (var i = 0; i < 8; i++) {                      // curved segmented trunk
-      var tilt = 0.02 + i * 0.035;
-      var seg = cyl(0.18 - i * 0.012, 0.82, MAT.trunk, 6);
-      seg.rotation.z = -tilt;
-      seg.position.set(x + Math.sin(tilt) * 0.41, h + Math.cos(tilt) * 0.41, 0);
-      g.add(seg);
-      x += Math.sin(tilt) * 0.82; h += Math.cos(tilt) * 0.82;
+    var idx = (colorIdx !== undefined) ? (colorIdx % VAN_LIVERIES.length) : Math.floor(Math.random() * VAN_LIVERIES.length);
+    var liv = VAN_LIVERIES[idx];
+    if (typeof window.buildBobGLBGroup === 'function' && window.PLAYER_CAR_GLBS && window.PLAYER_CAR_GLBS.vwbus) {
+      var bobVan = window.buildBobGLBGroup('vwbus', { paintColor: liv.color, paintEmissive: liv.emissive });
+      bobVan.scale.setScalar(1.08);
+      g.add(bobVan);
+      g.userData.wheels = [];
+      g.userData.paintMats = bobVan.userData.paintMats || [];
+      g.userData.tailLights = bobVan.userData.tailLights || [];
+      return g;
     }
-    var crown = new THREE.Group(); crown.position.set(x, h, 0); g.add(crown);
-    for (var f = 0; f < 7; f++) {                      // 7 arching fronds
-      var fr = new THREE.Group();
-      var len = 1.8 + (f % 3) * 0.25;
-      var s1 = box(0.16, 0.05, len * 0.5, MAT.frond); s1.rotation.x = -0.22;
-      s1.position.z = len * 0.25; fr.add(s1);
-      var s2 = box(0.13, 0.04, len * 0.5, MAT.frond); s2.rotation.x = 0.35;
-      s2.position.set(0, -0.18, len * 0.75); fr.add(s2);
-      fr.rotation.y = f * (Math.PI * 2 / 7); crown.add(fr);
-    }
-    for (var k = 0; k < 3; k++) {                      // coconuts
-      var c = sph(0.12, MAT.coconut, 8);
-      c.position.set(Math.cos(k * 2.1) * 0.28, -0.22, Math.sin(k * 2.1) * 0.28);
-      crown.add(c);
-    }
+    var body = box(1.9, 1.9, 4.3, cached(0x215734, 0.45, 0.2));
+    body.position.y = 1.05; g.add(body);
     return g;
   }
 
-  /* ---------- 6. coastal boulders ---------- */
+  /* ---------- 5. Bob-modeled coconut palm trees (6 distinct height/lean variants, shared GPU buffers) ---------- */
+  var palmTemplates = {};
+  function createPalmTree(variantIdx) {
+    var idx = ((variantIdx !== undefined ? variantIdx : Math.floor(Math.random() * 6)) % 6) + 1;
+    var key = 'palm' + idx;
+    if (typeof window.buildBobGLBGroup === 'function' && window.PALM_GLBS && window.PALM_GLBS[key]) {
+      if (!palmTemplates[key]) {
+        var tpl = window.buildBobGLBGroup(window.PALM_GLBS[key]);
+        tpl.scale.setScalar(1.08);
+        palmTemplates[key] = tpl;
+      }
+      return palmTemplates[key].clone();
+    }
+    var g = new THREE.Group();
+    var trunk = cyl(0.16, 6.2, MAT.trunk, 6); trunk.position.y = 3.1; g.add(trunk);
+    return g;
+  }
+
+  /* ---------- 6. Bob-modeled desert & coastal rock formations (6 variants, shared GPU buffers) ---------- */
+  var rockTemplates = {};
+  var ROCK_SCALES = [1.05, 1.05, 1.05 * 1.5, 1.05 * 1.5, 1.05 * 2.0, 1.05 * 3.0];
   function createRock(variant) {
+    var vIdx = (variant !== undefined ? variant : Math.floor(Math.random() * 6)) % 6;
+    var key = 'rock' + (vIdx + 1);
+    if (typeof window.buildBobGLBGroup === 'function' && window.ROCK_GLBS && window.ROCK_GLBS[key]) {
+      if (!rockTemplates[key]) {
+        var tpl = window.buildBobGLBGroup(window.ROCK_GLBS[key]);
+        tpl.scale.setScalar(ROCK_SCALES[vIdx]);
+        rockTemplates[key] = tpl;
+      }
+      return rockTemplates[key].clone();
+    }
     var g = new THREE.Group();
-    var n = 3 + (variant % 3);
-    for (var i = 0; i < n; i++) {
-      var r = 0.55 + (i % 3) * 0.25, sy = 0.6 + (i % 2) * 0.22;
-      var m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), MAT.stone[i % 3]);
-      m.scale.set(1.15, sy, 1.05);
-      m.rotation.set(i * 0.7, i * 1.1, i * 0.4);
-      m.position.set(Math.cos(i * 2.1) * 0.9, r * sy, Math.sin(i * 2.1) * 0.9);
-      g.add(m);
+    var m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9, 0), MAT.stone[0]);
+    m.position.y = 0.5; g.add(m);
+    return g;
+  }
+
+  /* ---------- 7. corrugated container houses & 4 multi-stack layouts (per-unit random colors) ---------- */
+  function buildSingleContainerUnit(colorIdx, withRoof, withDoorWin) {
+    var c = CONTAINER_COLORS[(colorIdx !== undefined ? colorIdx : Math.floor(Math.random() * CONTAINER_COLORS.length)) % CONTAINER_COLORS.length];
+    var paint = cached(c, 0.52, 0.38), ribMat = cached(Math.floor(((c >> 16) & 255) * 0.78) << 16 | Math.floor(((c >> 8) & 255) * 0.78) << 8 | Math.floor((c & 255) * 0.78), 0.58, 0.42);
+    var g = new THREE.Group();
+    var body = box(2.5, 2.6, 6.0, paint); body.position.y = 1.30; g.add(body);
+    for (var i = 0; i < 10; i++) {                     // corrugated side ribs
+      for (var s = -1; s <= 1; s += 2) {
+        var rib = box(0.06, 2.38, 0.16, ribMat);
+        rib.position.set(s * 1.27, 1.30, -2.5 + i * 0.55); g.add(rib);
+      }
+    }
+    for (var k = 0; k < 4; k++) {                      // corner posts
+      var post = box(0.14, 2.62, 0.14, ribMat);
+      post.position.set(k & 1 ? 1.22 : -1.22, 1.31, k & 2 ? 2.95 : -2.95); g.add(post);
+    }
+    for (var d = 0; d < 2; d++) {                      // rear cargo doors & lock rods
+      var dx = d ? 0.60 : -0.60;
+      var door = box(1.18, 2.40, 0.06, ribMat); door.position.set(dx, 1.30, 3.02); g.add(door);
+      var rod = cyl(0.04, 2.32, MAT.chrome, 6); rod.position.set(dx, 1.30, 3.08); g.add(rod);
+    }
+    if (withDoorWin) {                                 // white louvered door + barred window on both sides
+      [-1, 1].forEach(function (s) {
+        var sDoor = box(0.06, 2.0, 0.92, MAT.white); sDoor.position.set(s * 1.28, 1.10, 0.9); g.add(sDoor);
+        var sWinFrame = box(0.06, 0.90, 1.04, MAT.white); sWinFrame.position.set(s * 1.28, 1.56, -1.1); g.add(sWinFrame);
+        var sWinGlass = box(0.075, 0.72, 0.86, MAT.glass); sWinGlass.position.set(s * 1.285, 1.56, -1.1); g.add(sWinGlass);
+      });
+    }
+    if (withRoof) {                                    // slanted corrugated shelter roof canopy
+      var roof = box(3.15, 0.10, 6.45, paint);
+      roof.position.set(0, 2.86, 0);
+      roof.rotation.z = 0.10;
+      g.add(roof);
     }
     return g;
   }
 
-  /* ---------- 7. corrugated shipping container ---------- */
-  function createContainer(colorIdx) {
-    var c = CONTAINER_COLORS[(colorIdx || 0) % 4];
-    var paint = cached(c, 0.55, 0.4), ribMat = cached(c * 0.72, 0.6, 0.45);
+  function createContainer(layoutIdx) {
+    var layout = (layoutIdx !== undefined ? layoutIdx : Math.floor(Math.random() * 4)) % 4;
     var g = new THREE.Group();
-    var body = box(2.6, 2.7, 6.5, paint); body.position.y = 1.35; g.add(body);
-    for (var i = 0; i < 12; i++) {                     // side corrugation ribs
-      for (var s = -1; s <= 1; s += 2) {
-        var rib = box(0.06, 2.5, 0.16, ribMat);
-        rib.position.set(s * 1.32, 1.35, -3.0 + i * 0.5); g.add(rib);
-      }
-    }
-    for (var j = 0; j < 4; j++) {                      // top/bottom rails
-      for (var s2 = -1; s2 <= 1; s2 += 2) {
-        var rail = box(0.1, 0.12, 6.5, ribMat);
-        rail.position.set(s2 * 1.28, j < 2 ? 0.06 : 2.64, 0); g.add(rail);
-      }
-    }
-    for (var k = 0; k < 8; k++) {                      // corner castings
-      var cc = box(0.24, 0.24, 0.24, MAT.metal);
-      cc.position.set((k & 1 ? 1.22 : -1.22), (k & 2 ? 2.58 : 0.12), (k & 4 ? 3.26 : -3.26));
-      g.add(cc);
-    }
-    for (var d = 0; d < 2; d++) {                      // double rear cargo doors
-      var dx = d ? 0.63 : -0.63;
-      var door = box(1.24, 2.5, 0.07, ribMat); door.position.set(dx, 1.35, 3.28); g.add(door);
-      var rod = cyl(0.05, 2.4, MAT.chrome, 8); rod.position.set(dx, 1.35, 3.36); g.add(rod);
-      var handle = box(0.16, 0.12, 0.06, MAT.metal); handle.position.set(dx, 1.3, 3.42); g.add(handle);
+    var pick = function (offset) { return (Math.floor(Math.random() * CONTAINER_COLORS.length) + offset) % CONTAINER_COLORS.length; };
+    if (layout === 0) {
+      // Layout 1: single container house with slanted roof canopy
+      g.add(buildSingleContainerUnit(pick(0), true, true));
+    } else if (layout === 1) {
+      // Layout 2: 2-container cross-stacked pair
+      g.add(buildSingleContainerUnit(pick(0), false, true));
+      var top2 = buildSingleContainerUnit(pick(2), false, true);
+      top2.position.set(0.2, 2.62, 0.35);
+      top2.rotation.y = 0.22;
+      g.add(top2);
+    } else if (layout === 2) {
+      // Layout 3: 3-container stepped stack (2 base + 1 upper)
+      var b1 = buildSingleContainerUnit(pick(0), false, false); b1.position.set(-1.35, 0, 0); g.add(b1);
+      var b2 = buildSingleContainerUnit(pick(2), false, true);  b2.position.set(1.35, 0, -0.35); g.add(b2);
+      var u1 = buildSingleContainerUnit(pick(4), false, true);  u1.position.set(0.0, 2.62, 0.25); g.add(u1);
+    } else {
+      // Layout 4: 4-container 3-story tower (2 base + 1 mid + 1 top)
+      var t1 = buildSingleContainerUnit(pick(0), false, false); t1.position.set(-1.35, 0, 0); g.add(t1);
+      var t2 = buildSingleContainerUnit(pick(1), false, true);  t2.position.set(1.35, 0, 0.2); g.add(t2);
+      var t3 = buildSingleContainerUnit(pick(3), false, true);  t3.position.set(1.05, 2.62, -0.1); g.add(t3);
+      var t4 = buildSingleContainerUnit(pick(5), false, true);  t4.position.set(1.05, 5.24, -0.1); g.add(t4);
     }
     return g;
   }
@@ -523,8 +625,11 @@
   }
 
   window.Models3D = {
-    createPlayerCar: createPlayerCar, createTruck: createTruck, createSedan: createSedan,
-    createMotorcycle: createMotorcycle, createPalmTree: createPalmTree,
+    createPlayerCar: createPlayerCar,
+    createPickup: createPickup, recolorPickup: recolorPickup,
+    createSedan: createSedan, recolorSedan: recolorSedan,
+    createVan: createVan, recolorVan: recolorVan,
+    createMotorcycle: createMotorcycle, recolorMotorcycle: recolorMotorcycle, createPalmTree: createPalmTree,
     createRock: createRock, createContainer: createContainer,
     createHammerPickup: createHammerPickup, createRamp: createRamp, materials: MAT
   };

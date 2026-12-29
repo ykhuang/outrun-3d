@@ -1,0 +1,68 @@
+# 4 Container House & Multi-Stack Arrangements (inspired by reference photos)
+# Z up, metres, degrees
+
+def white_mat(p)  = p | mat("plastic", color="#eef2f5", roughness=0.35)
+def dark_mat(p)   = p | mat("steel", color="#22272e", metallic=0.65, roughness=0.4)
+def chrome_mat(p) = p | mat("chrome", color="#cfd6de", metallic=0.9, roughness=0.2)
+def glass_mat(p)  = p | mat("glass", color="#1b2c38", roughness=0.1)
+
+# Reusable corrugated container house body (2.5m wide x 6.0m long x 2.6m tall)
+def container_shell() = box(2.44, 5.96, 2.56, at=(0, 0, 1.28))
+  | add(box(0.06, 0.16, 2.34, at=(1.23, -2.6, 1.28)) | array(14, (0, 0.40, 0)) | mirror(x))
+  | add(box(2.50, 6.02, 0.12, at=(0, 0, 0.06)))
+  | add(box(2.50, 6.02, 0.12, at=(0, 0, 2.52)))
+  | add(box(0.14, 0.14, 2.58, at=(1.20, 2.94, 1.29)) | mirror(x) | mirror(y))
+
+# Slanted corrugated roof canopy (Photo 1 signature!)
+def roof_canopy() = (box(3.15, 6.50, 0.09) | rot(0, -7, 0) | move(0.05, 0, 2.86))
+  | add(box(2.60, 0.12, 0.24, at=(0, -2.5, 2.68)) | array(4, (0, 1.66, 0)))
+
+# White louvered aluminum door + barred window on side (Photos 1 & 2!)
+def side_door_win() = (box(0.07, 0.92, 2.02, at=(1.26, 0.85, 1.12))
+  | add(box(0.07, 1.05, 0.92, at=(1.26, -1.15, 1.56))))
+def side_glass() = box(0.08, 0.88, 0.74, at=(1.265, -1.15, 1.56))
+def side_bars()  = (box(0.09, 0.74, 0.04, at=(1.27, 0.85, 0.35)) | array(11, (0, 0, 0.15)))
+  | add(box(0.09, 0.03, 0.74, at=(1.27, -1.48, 1.56)) | array(6, (0, 0.13, 0)))
+
+# Rear/front double cargo doors & 4 vertical lock rods
+def lock_rods() = (cyl(0.032, 2.34, axis=z, segs=8) | move(0.38, -3.02, 1.28)
+  | add(cyl(0.032, 2.34, axis=z, segs=8) | move(0.84, -3.02, 1.28))) | mirror(x)
+
+def paint(p, c) = p | mat("steel", color=c, metallic=0.35, roughness=0.45)
+
+# ---------- Layout 1: Single Blue Container House with Slanted Roof (Photo 1) ----------
+l1_body = (container_shell() | add(roof_canopy())) | move(-15.5, 0, 0) | paint("#0088e8")
+l1_dw   = side_door_win() | move(-15.5, 0, 0) | white_mat()
+l1_gl   = side_glass()    | move(-15.5, 0, 0) | glass_mat()
+l1_bar  = side_bars()     | move(-15.5, 0, 0) | chrome_mat()
+l1_rod  = lock_rods()     | move(-15.5, 0, 0) | chrome_mat()
+
+# ---------- Layout 2: 2-Container Cross-Stacked Pair (Green + Orange) ----------
+l2_b1 = container_shell() | move(-6.8, 0, 0) | paint("#2c7a4b")
+l2_b2 = container_shell() | rot(0, 0, 14) | move(-6.6, 0.4, 2.58) | paint("#d95f24")
+l2_dw = (side_door_win() | move(-6.8, 0, 0)) | add(side_door_win() | rot(0, 0, 14) | move(-6.6, 0.4, 2.58)) | white_mat()
+l2_rd = (lock_rods() | move(-6.8, 0, 0)) | add(lock_rods() | rot(0, 0, 14) | move(-6.6, 0.4, 2.58)) | chrome_mat()
+
+# ---------- Layout 3: 3-Container Stepped Yard Stack (Navy + White + Terracotta Red) ----------
+l3_b1 = container_shell() | move(1.2, 0, 0) | paint("#1f5a9e")
+l3_b2 = container_shell() | move(3.85, -0.35, 0) | paint("#e6ebf0")
+l3_b3 = container_shell() | move(2.55, 0.25, 2.58) | paint("#c2382b")
+l3_dw = (side_door_win() | move(3.85, -0.35, 0)) | add(side_door_win() | move(2.55, 0.25, 2.58)) | white_mat()
+l3_rd = (lock_rods() | move(1.2, 0, 0)) | add(lock_rods() | move(3.85, -0.35, 0)) | add(lock_rods() | move(2.55, 0.25, 2.58)) | chrome_mat()
+
+# ---------- Layout 4: 4-Container 3-Story Tower (Photo 2 — Blue + White + Green + Yellow) ----------
+l4_b1 = container_shell() | move(11.6, 0, 0) | paint("#1b76c8")
+l4_b2 = container_shell() | move(14.25, 0.2, 0) | paint("#eef2f6")
+l4_b3 = container_shell() | move(13.8, -0.1, 2.58) | paint("#288a56")
+l4_b4 = container_shell() | move(13.8, -0.1, 5.16) | paint("#d89e24")
+l4_dw = (side_door_win() | move(14.25, 0.2, 0))
+  | add(side_door_win() | move(13.8, -0.1, 2.58))
+  | add(side_door_win() | move(13.8, -0.1, 5.16)) | white_mat()
+l4_rd = (lock_rods() | move(11.6, 0, 0))
+  | add(lock_rods() | move(14.25, 0.2, 0))
+  | add(lock_rods() | move(13.8, -0.1, 2.58))
+  | add(lock_rods() | move(13.8, -0.1, 5.16)) | chrome_mat()
+
+light("area", at=(16, -26, 22), look=(0, 0, 3.0), power=42000, size=14)
+light("area", at=(-18, 16, 16), look=(0, 0, 3.0), power=16000, size=10)
+camera((4.5, -34.0, 9.2), (-0.5, 0, 2.6), fov=40)
